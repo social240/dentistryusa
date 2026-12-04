@@ -2,9 +2,10 @@
 //   * profile pages (#book): reason for the visit, new or returning patient, a week
 //     of open times, then the patient's details. No account needed.
 //   * /appointment/#<token> (#appt): the patient's own appointment, opened from the
-//     private link shown after booking. View, move or cancel it.
+//     private link shown after booking. View, move or cancel it; after the visit,
+//     rate it (the review shows on the dentist's profile).
 // The database functions (booking_slots, book_appointment, get_appointment,
-// reschedule_appointment, cancel_appointment) check everything again; the checks
+// reschedule_appointment, cancel_appointment, submit_review) check everything again; the checks
 // here only give quicker, clearer errors.
 (function () {
   var C = window.DUSA || {};
@@ -200,6 +201,7 @@
       aside.appendChild(h('p', {}, data.slots.length
         ? ['Next available: ', h('strong', {text: shortWhen(data.slots[0], data.timezone)})]
         : ['No open times online right now. Please call the office.']));
+      if (data.accepting_new === false) aside.appendChild(h('p', {class: 'muted', text: 'Online booking is for returning patients. New patients, please call the office.'}));
       if (data.slots.length) aside.appendChild(h('a', {class: 'btn', href: '#book', text: 'See open times'}));
     } else {
       aside.appendChild(h('p', {text: 'This listing is managed by the practice.'}));
@@ -208,13 +210,18 @@
   }
 
   function buildBox(sec, npi, info, data) {
-    var tz = data.timezone, chosen = null;
+    var tz = data.timezone, chosen = null, newOk = data.accepting_new !== false;
+    // the reasons this practice takes online (all of them unless it chose some)
+    var offered = REASONS.filter(function (r) { return !data.reasons || data.reasons.indexOf(r) >= 0; });
     var reason = h('select', {required: true}, [h('option', {value: '', text: 'Choose a reason'})].concat(
-      REASONS.map(function (r) { return h('option', {value: r, text: r}); })));
-    var questions = h('div', {class: 'bk-q'}, [
-      field('b-reason', 'Reason for your visit', reason),
-      radios('b-ptype', 'Have you visited this dentist before?', [['new', 'No, I am a new patient'], ['existing', 'Yes, I have been here before']])
-    ]);
+      offered.map(function (r) { return h('option', {value: r, text: r}); })));
+    var ptype = radios('b-ptype', 'Have you visited this dentist before?',
+      [['new', newOk ? 'No, I am a new patient' : 'No, I am a new patient (not taking new patients online)'], ['existing', 'Yes, I have been here before', !newOk]]);
+    if (!newOk) {
+      ptype.querySelector('input[value=new]').disabled = true;
+      ptype.appendChild(h('p', {class: 'hint', text: 'New patients: please call the office' + (info.phone ? ' at ' + phoneText(info.phone) : '') + '.'}));
+    }
+    var questions = h('div', {class: 'bk-q'}, [field('b-reason', 'Reason for your visit', reason), ptype]);
     var times = h('div', {class: 'bk-times'});
     var whenH = h('h3', {tabindex: '-1'});
     var first = h('input', {autocomplete: 'given-name', maxlength: '60', required: true});
@@ -379,7 +386,7 @@
     function show(a, msg) {
       var tz = a.timezone, past = new Date(a.starts_at) <= new Date();
       var cancelled = a.status === 'cancelled';
-      var status = cancelled ? 'Cancelled' : past ? 'Past' : 'Booked';
+      var status = cancelled ? 'Cancelled' : past ? (a.attendance === 'no_show' ? 'Missed' : 'Past') : 'Booked';
       var appt = {token: token, starts_at: a.starts_at, minutes: a.minutes, dentist: a.dentist, address: a.address,
                   phone: a.phone, reason: a.reason, link: manageLink(token)};
       var note = msg ? h('p', {class: 'ok', role: 'status', tabindex: '-1', text: msg}) : null;
@@ -406,7 +413,7 @@
           : null
       ]);
       clear(root);
-      [note, card, resched].forEach(function (n) { if (n) root.appendChild(n); });
+      [note, card, resched, review(a)].forEach(function (n) { if (n) root.appendChild(n); });
       if (note) note.focus();
 
       function cancel(e) {
@@ -456,6 +463,64 @@
         });
       }
     }
+  }
+
+  // ---------------------------------------------------------------- /appointment/: the review
+  function starText(n) { return '\u2605\u2605\u2605\u2605\u2605'.slice(0, n) + '\u2606\u2606\u2606\u2606\u2606'.slice(0, 5 - n); }
+  // After the visit: the patient's review, or a form to write one (null before the visit).
+  function review(a) {
+    var token = location.hash.replace(/^#/, '');
+    if (a.review) {
+      var r = a.review;
+      return h('div', {class: 'card'}, [h('h2', {text: 'Your review'}),
+        h('p', {}, [h('span', {class: 'stars', role: 'img', 'aria-label': r.rating + ' out of 5 stars', text: starText(r.rating)})]),
+        r.comment ? h('p', {class: 'prewrap', text: r.comment}) : null,
+        r.hidden ? h('p', {class: 'muted', text: 'This review is not shown on the profile.'})
+                 : h('p', {class: 'muted'}, ['It shows on ', h('a', {href: a.url + '#reviews', text: 'the dentist\u2019s profile'}), ' with your first name and last initial.']),
+        r.reply ? h('div', {class: 'reply'}, [h('strong', {text: 'Reply from the office'}), h('p', {class: 'prewrap', text: r.reply})]) : null]);
+    }
+    if (!a.can_review) return null;
+    var rating = 0, labels = [];
+    var group = h('fieldset', {class: 'rate'}, [h('legend', {text: 'How was your visit?'})]);
+    var row = h('span', {class: 'rate-row'});
+    for (var i = 1; i <= 5; i++) (function (n) {
+      var input = h('input', {type: 'radio', name: 'rv-rating', id: 'rv' + n, value: String(n), class: 'sr'});
+      input.addEventListener('change', function () { rating = n; paint(); });
+      var label = h('label', {for: 'rv' + n}, [h('span', {'aria-hidden': 'true', text: '\u2605'}), h('span', {class: 'sr', text: n + (n === 1 ? ' star' : ' stars')})]);
+      labels.push(label);
+      row.appendChild(input);
+      row.appendChild(label);
+    })(i);
+    var words = h('span', {class: 'rate-word', 'aria-hidden': 'true'});
+    group.appendChild(row);
+    group.appendChild(words);
+    function paint() {
+      labels.forEach(function (l, j) { l.className = j < rating ? 'on' : ''; });
+      words.textContent = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'][rating];
+    }
+    var comment = h('textarea', {id: 'rv-comment', rows: '4', maxlength: '1000'});
+    var count = h('span', {class: 'hint', id: 'rv-count', text: '0 of 1,000 characters'});
+    comment.setAttribute('aria-describedby', 'rv-count');
+    comment.addEventListener('input', function () { count.textContent = comment.value.length + ' of 1,000 characters'; });
+    var err = h('p', {class: 'err', role: 'alert', tabindex: '-1', hidden: true});
+    var send = h('button', {class: 'btn', type: 'submit', text: 'Post review'});
+    var form = h('form', {class: 'card', novalidate: true}, [h('h2', {text: 'Rate your visit'}),
+      h('p', {class: 'muted', text: 'Your review helps other patients. It shows on the dentist\u2019s profile with your first name and last initial.'}),
+      group,
+      h('p', {}, [h('label', {for: 'rv-comment'}, ['Tell others about your visit ', h('span', {class: 'opt-label', text: '(optional)'})]), comment, count]),
+      err, send]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!rating) { err.textContent = 'Please choose from 1 to 5 stars.'; err.hidden = false; return err.focus(); }
+      send.disabled = true;
+      send.textContent = 'Posting\u2026';
+      rpc('submit_review', {p_token: token, p_rating: rating, p_comment: comment.value.trim()}).then(function (res) {
+        var card = review(res);
+        form.replaceWith(card);
+        card.insertBefore(h('p', {class: 'ok', role: 'status', tabindex: '-1', text: 'Thanks for your review.'}), card.firstChild).focus();
+      }).catch(function (er) { send.disabled = false; send.textContent = 'Post review'; err.textContent = er.message; err.hidden = false; err.focus(); });
+    });
+    return form;
   }
 
   var sec = document.getElementById('book');

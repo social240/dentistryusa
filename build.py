@@ -173,11 +173,13 @@ def chips(c, specs, by_cs, sname, total, current=None):
     return '<nav aria-label="Specialties in this city"><ul class="chips">' + "".join(items) + "</ul></nav>"
 
 # Browser scripts: the database address and key, the Supabase client (sign-in pages),
-# "Book online" marks on lists, and the booking box (profiles and /appointment/).
+# "Book online" marks on lists, the booking box (profiles and /appointment/), and
+# what a claimed listing's dentist added (photo, about, insurance, reviews) on profiles.
 CONFIG_JS = '<script src="/config.js" defer></script>'
 SUPABASE_JS = '<script src="/vendor/supabase-js-2.119.0.js" defer></script>' + CONFIG_JS
 ONLINE_JS = CONFIG_JS + '<script src="/online.js" defer></script>'
 BOOKING_JS = CONFIG_JS + '<script src="/booking.js" defer></script>'
+PROFILE_JS = BOOKING_JS + '<script src="/profile.js" defer></script>'
 
 def paged_list(base, lst, title, desc, crumb_items, h1, chip_html, show_spec):
     """Writes a list of dentists 25 per page: base/, base/page/2/, ... Returns the URLs."""
@@ -318,12 +320,13 @@ def build():
 <p class="lead">{esc(r['spec'])} in <a href="/fl/{r['cslug']}/">{esc(r['city'])}, FL</a></p></div></div>
 {book}
 <div class="card"><dl class="facts"><dt>Practice address</dt><dd>{esc(addr)}</dd>{phone}<dt>NPI</dt><dd>{r['npi']}</dd></dl>{call}</div>
+<div id="pinfo" class="pinfo" data-npi="{r['npi']}" hidden></div>
 {mates_html}
 <p class="muted">This information comes from the public NPI registry and may be out of date. Is something wrong, or should this listing come down? <a href="/remove/?npi={r['npi']}">Ask us to remove it</a>.</p>
 </div>
 <aside class="claim" id="claimBox"><p><strong>Is this you?</strong> Claim your free listing to fix details and add your own.</p>
 <a class="btn" href="/claim/?npi={r['npi']}">Claim your free listing</a></aside></div>""",
-            BOOKING_JS + '<script type="application/ld+json">' + json.dumps(ld).replace("</", "<\\/") + '</script>'))
+            PROFILE_JS + '<script type="application/ld+json">' + json.dumps(ld).replace("</", "<\\/") + '</script>'))
 
     # search index: shared city and specialty names, one short row per dentist
     cities = sorted(set(cname.values()))
@@ -403,13 +406,12 @@ def build():
         SUPABASE_JS + '<script src="/admin.js" defer></script>', noindex=True,
         hero=band("", "Admin inbox", "Claims and removal requests."))
 
-    # the dentist's own account (sign-in required; the database decides what they own)
-    page("account/index.html", "Dentist Sign-in | DentistryUSA",
-        "Sign in to manage your DentistryUSA listing and online booking.",
-        '<div id="account" class="account"><p class="muted">Loading&hellip;</p></div>'
-        '<noscript><p class="err">This page needs JavaScript.</p></noscript>',
-        SUPABASE_JS + '<script src="/account.js" defer></script>', noindex=True,
-        hero=band("", "Your DentistryUSA listing", "Turn on online booking, set your hours and see your appointments."))
+    # the dentist portal (sign-in required; the database decides which listings they manage)
+    page("account/index.html", "Dentist Portal | DentistryUSA",
+        "Sign in to the DentistryUSA dentist portal: your calendar, appointments, online booking, profile, reviews and insights.",
+        '<div class="wrap xwide page"><div id="account" class="account"><p class="muted">Loading&hellip;</p></div>'
+        '<noscript><p class="err">The dentist portal needs JavaScript.</p></noscript></div>',
+        SUPABASE_JS + '<script src="/account.js" defer></script>', noindex=True, wide=True)
 
     # a patient's appointment, opened from the private link they get when booking (/appointment/#token)
     page("appointment/index.html", "Your Appointment | DentistryUSA",

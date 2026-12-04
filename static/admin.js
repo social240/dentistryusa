@@ -1,4 +1,4 @@
-// DentistryUSA admin inbox (/admin/): claims and removal requests.
+// DentistryUSA admin inbox (/admin/): claims, removal requests and patient reviews.
 // Sign-in is an emailed magic link. Only users in public.admins see anything;
 // the database checks that on every call, not this page.
 (function () {
@@ -84,6 +84,24 @@
     ]);
   }
 
+  // A patient review. Reported ones come first; hiding one takes it off the profile.
+  function reviewCard(r) {
+    var reported = r.reported_at && !r.hidden;
+    return h('li', {class: 'inbox-item' + (r.hidden ? ' off' : '')}, [
+      h('div', {class: 'inbox-head'}, [h('span', {}, [h('span', {class: 'stars', role: 'img', 'aria-label': r.rating + ' out of 5 stars',
+          text: '★★★★★'.slice(0, r.rating) + '☆☆☆☆☆'.slice(0, 5 - r.rating)}), ' ' + r.author]),
+        h('span', {class: 'badge ' + (r.hidden ? 'rejected' : reported ? 'pending' : 'approved'), text: r.hidden ? 'hidden' : reported ? 'reported' : 'shown'})]),
+      h('p', {class: 'muted'}, [h('a', {href: r.url + '#reviews', text: r.dentist}), ' · ' + r.city + ', FL · ' + when(r.created_at)]),
+      r.comment ? h('p', {class: 'note', text: r.comment}) : h('p', {class: 'muted', text: 'No comment, just a rating.'}),
+      r.reply ? h('p', {}, [h('strong', {text: 'Office reply: '}), r.reply]) : null,
+      h('p', {class: 'actions'}, [r.hidden
+        ? h('button', {class: 'btn ghost', type: 'button', text: 'Show again', on: {click: function (e) { act('admin_hide_review', {p_id: r.id, p_hidden: false}, e.target); }}})
+        : h('button', {class: reported ? 'btn' : 'btn ghost', type: 'button', text: 'Hide', on: {click: function (e) {
+            if (confirm('Hide this review from the profile?')) act('admin_hide_review', {p_id: r.id, p_hidden: true}, e.target); }}}),
+        reported ? h('button', {class: 'btn ghost', type: 'button', text: 'Keep it up', on: {click: function (e) { act('admin_hide_review', {p_id: r.id, p_hidden: false}, e.target); }}}) : null])
+    ]);
+  }
+
   function section(title, items, empty, make, hint) {
     return h('section', {class: 'inbox'}, [h('h2', {text: title}), hint ? h('p', {class: 'muted', text: hint}) : null,
       items.length ? h('ul', {class: 'inbox-list'}, items.map(make)) : h('p', {class: 'muted', text: empty})]);
@@ -103,16 +121,21 @@
         if (a.error || !a.data) {
           return set([bar(session), fail('This account is not an admin. Ask to be added, then reload this page.')]);
         }
-        sb.rpc('admin_inbox').then(function (r) {
+        Promise.all([sb.rpc('admin_inbox'), sb.rpc('admin_reviews')]).then(function (both) {
+          var r = both[0], rv = both[1];
           if (r.error) return set([bar(session), fail(r.error.message)]);
-          var claims = r.data.claims, removals = r.data.removals;
+          var claims = r.data.claims, removals = r.data.removals, reviews = rv.error ? [] : rv.data;
+          var reported = reviews.filter(function (x) { return x.reported_at && !x.hidden; }).length;
           var openClaims = claims.filter(function (c) { return c.status === 'pending'; }).length;
           var openRemovals = removals.filter(function (x) { return x.status === 'new'; }).length;
           set([bar(session),
             section('Claims (' + openClaims + ' waiting)', claims, 'No claims yet.', claimCard,
               'Approving a claim makes that email the owner of the listing. They sign in at /account/ to set their hours and take online bookings.'),
             section('Removal requests (' + openRemovals + ' new)', removals, 'No removal requests yet.', removalCard,
-              'To take a listing off the site, add its NPI to data/removed.txt in the repo and push. Then mark the request done.')]);
+              'To take a listing off the site, add its NPI to data/removed.txt in the repo and push. Then mark the request done.'),
+            rv.error ? fail('Reviews: ' + rv.error.message)
+              : section('Reviews (' + reported + ' reported)', reviews, 'No reviews yet.', reviewCard,
+                  'Patients rate visits they booked here. Dentists can report a review; hide it only if it breaks the rules (not about a real visit, abusive, or private health details).')]);
         });
       });
     });

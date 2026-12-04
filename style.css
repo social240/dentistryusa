@@ -211,13 +211,11 @@ label.opt input{width:1.1rem;height:1.1rem;margin:0;accent-color:var(--brand)}
 .bookonline{margin-top:.35rem!important;font-size:.86rem;font-weight:700;color:var(--brand-d)}
 .appt{max-width:46rem}.appt h2{font-size:1.3rem;margin:0}.appt .facts{margin-top:1rem}
 
-/* the dentist's account */
-.account{max-width:52rem}
-.listing h2{font-size:1.3rem;margin:0}
-.listing h3{margin:1.6rem 0 .6rem;font-size:1.1rem}
+/* the dentist portal (/account/): opening hours editor */
 .setgrid{display:grid;gap:0 1rem;margin-top:1rem}@media(min-width:40rem){.setgrid{grid-template-columns:1fr 1fr}}
 .setgrid select{max-width:none}
 .hours{margin-top:.5rem}.hours .hint{margin:0 0 .5rem}
+.avform .hours{margin:0}.avform .hours legend{margin-bottom:.5rem;font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
 .hrow{display:grid;gap:.25rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
 @media(min-width:40rem){.hrow{grid-template-columns:9rem 1fr;align-items:start}.hrow .add{grid-column:2;justify-self:start}}
 .hrow label.opt{margin:.45rem 0}
@@ -226,7 +224,203 @@ label.opt input{width:1.1rem;height:1.1rem;margin:0;accent-color:var(--brand)}
 .range input{width:auto;max-width:9.5rem;padding:.5rem .6rem}
 .to{color:var(--muted)}
 .inbox-item.off{opacity:.75}
-.bkset .btn{margin-top:1rem}
+
+/* the dentist portal: sign-in, frame and menu */
+.xwide{max-width:90rem}
+.account-solo{max-width:52rem}
+.signin-wrap{display:grid;gap:1.5rem;align-items:start}
+@media(min-width:56rem){.signin-wrap{grid-template-columns:minmax(0,30rem) 1fr;gap:3rem}}
+.signin h1{font-size:1.6rem}
+.perks{padding:1.5rem;border-radius:var(--r);background:var(--mint-2)}
+.perks h2{font-size:1.25rem}
+.perks ul{list-style:none;margin:0;padding:0;display:grid;gap:1rem}
+.perks li{display:flex;gap:.8rem;align-items:flex-start}
+.perks li .ic{width:2.4rem;height:2.4rem;padding:.5rem;border-radius:50%;background:#fff;color:var(--brand)}
+.perks strong{display:block;color:var(--ink)}.perks span{color:var(--muted);font-size:.92rem}
+.ic{flex:none;width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.portal{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;align-items:start}
+@media(min-width:60rem){.portal{grid-template-columns:15.5rem minmax(0,1fr);gap:2rem}}
+.pside{padding:1rem;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+@media(min-width:60rem){.pside{position:sticky;top:1rem}}
+.pwho-row{display:flex;gap:.7rem;align-items:center}
+.pwho-row strong{display:block;color:var(--ink);line-height:1.25}
+.pwho-row div span{display:block;font-size:.82rem;line-height:1.3;color:var(--muted)}
+.pav{flex:none;display:grid;place-items:center;border-radius:50%;background:var(--mint);color:var(--ink);font-weight:800;object-fit:cover}
+.pav.md{width:2.75rem;height:2.75rem}
+.pav.xl{width:7rem;height:7rem;font-size:2.2rem}
+.pswitch{margin:.75rem 0 0}.pswitch label{margin-bottom:.2rem;font-size:.8rem;color:var(--muted)}
+.pswitch select{max-width:none;padding:.45rem .6rem;font-size:.9rem}
+.pnav{display:flex;gap:.25rem;margin:1rem -.25rem 0;overflow-x:auto}
+.pnav a{display:flex;align-items:center;gap:.65rem;padding:.55rem .75rem;border-radius:.6rem;color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
+.pnav a:hover{background:var(--soft);color:var(--ink)}
+.pnav a[aria-current]{background:var(--mint-2);color:var(--brand-d)}.pnav a[aria-current] .ic{color:var(--brand)}
+.pcount{margin-left:auto;min-width:1.4rem;padding:0 .4rem;border-radius:999px;background:#f5a623;color:var(--ink);font-size:.75rem;font-weight:800;line-height:1.4rem;text-align:center}
+@media(min-width:60rem){.pnav{flex-direction:column;margin:1.25rem 0 0;overflow:visible}}
+.pside-foot{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.9rem}
+.pside-foot a{display:inline-flex;gap:.4rem;align-items:center;font-weight:600}.pside-foot .ic{width:1rem;height:1rem}
+.pside-foot p{margin:.75rem 0 0;overflow-wrap:anywhere}
+@media(max-width:59.99rem){.pside-foot{display:none}}
+.pmain{min-width:0}.pmain>.ok{margin-top:0}
+.phead2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:.5rem 1rem;margin-bottom:1.25rem}
+.phead2 h1{margin:0;font-size:clamp(1.5rem,3vw,2rem)}.phead2 h1:focus{outline:0}.phead2 p{margin:.25rem 0 0}
+.pmain .card h2{margin-bottom:.75rem;font-size:1.2rem}
+.pmain .card h3{margin:1.25rem 0 .5rem}
+.btn.sm{padding:.45rem .9rem;font-size:.9rem}
+.linkish[disabled]{background:none;color:var(--muted)}
+.callout{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem;margin-bottom:1rem;padding:1rem 1.25rem;border-radius:var(--r);background:#fff5d6;color:#5c3d00}
+.callout p{margin:0}
+.empty{padding:1.5rem;border:1px dashed var(--line);border-radius:var(--r);text-align:center}
+
+/* the dentist portal: numbers, lists of appointments, to-do */
+.kpis{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.75rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:48rem){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpis.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:75rem){.kpis.six{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.kpi{padding:1rem;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.kpi strong{display:block;margin:.2rem 0;font-size:1.9rem;line-height:1.1;color:var(--ink)}
+.kpi-l{font-size:.85rem;font-weight:700;color:var(--muted)}
+.kpi-s{display:block;font-size:.82rem;color:var(--muted)}.kpi-s.up{color:var(--brand-d)}.kpi-s.down{color:#8a1c12}
+.home-grid{display:grid;gap:0 1rem;align-items:start}
+@media(min-width:56rem){.home-grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.st-booked{--c:#0f766e;--cbg:#e3f7f1}.st-completed{--c:#3b6fd4;--cbg:#e8f1fd}.st-no_show{--c:#b42318;--cbg:#fdecea}
+.st-unmarked{--c:#c98a00;--cbg:#fff5d6}.st-cancelled{--c:#8795a5;--cbg:#f5f8fa}
+.badge[class*=st-]{background:var(--cbg);color:var(--c);text-transform:none}
+.badge.st-unmarked{color:#7a5200}.badge.st-cancelled{color:var(--muted)}
+.alist{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.arow{display:flex;width:100%;align-items:center;gap:.9rem;padding:.65rem .8rem;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:.6rem;background:#fff;color:var(--text);font-weight:400;text-align:left}
+.arow:hover{background:var(--soft);color:var(--text)}
+.atime{flex:none;width:5.5rem;font-size:.92rem;font-weight:700;line-height:1.3;color:var(--ink)}.atime b{display:block;font-size:.8rem;font-weight:600;color:var(--muted)}
+.awho{flex:1;min-width:0;line-height:1.3}.awho strong{display:block;color:var(--ink)}.awho span{font-size:.85rem;color:var(--muted)}
+.arow .badge{flex:none}
+@media(max-width:30rem){.arow{flex-wrap:wrap}.arow .badge{margin-left:6.4rem}}
+.todo{margin:0 0 1rem;padding-left:1.1rem}.todo li{margin:.3rem 0}
+.meter{height:.6rem;margin:.5rem 0 .75rem;border-radius:999px;background:var(--soft);overflow:hidden}
+.meter span{display:block;height:100%;border-radius:999px;background:var(--brand)}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{position:relative;padding:.25rem 0 .25rem 1.6rem;font-size:.95rem}
+.checks li:before{content:"";position:absolute;left:0;top:.5rem;width:1rem;height:1rem;border:2px solid var(--line);border-radius:50%}
+.checks li.yes{color:var(--muted)}
+.checks li.yes:before{border-color:var(--brand);background:var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/75% no-repeat}
+
+/* the dentist portal: calendar */
+.caltools{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin-bottom:.75rem}
+.calweek{margin-right:auto;font-size:1.05rem;color:var(--ink)}
+.caltools label.opt{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin:0 0 .75rem;font-size:.82rem;color:var(--muted)}
+.lg:before{content:"";display:inline-block;width:.7rem;height:.7rem;margin-right:.35rem;border-radius:.2rem;background:var(--c);vertical-align:-.05rem}
+.lg.off:before{border:1px solid #c5d0db;background:repeating-linear-gradient(45deg,#dbe3ea 0 3px,#fff 3px 6px)}
+.cal-grid{border:1px solid var(--line);border-radius:var(--r);background:#fff;overflow:hidden}
+.cal-head,.cal-body{display:grid;grid-template-columns:4rem repeat(7,minmax(0,1fr))}
+.cal-head{border-bottom:1px solid var(--line);background:var(--soft)}
+.cal-head span{padding:.5rem .25rem;font-size:.82rem;line-height:1.3;text-align:center;color:var(--muted)}
+.cal-head b{display:block;font-size:.9rem;color:var(--ink)}
+.cal-head .today{background:var(--mint-2)}.cal-head .today b{color:var(--brand-d)}
+.cal-body{max-height:42rem;overflow-y:auto}
+.cal-gutter span{display:block;padding:0 .4rem;border-top:1px solid var(--line);font-size:.72rem;text-align:right;color:var(--muted)}
+.cal-col{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 56px)}
+.cal-col.today{background-color:#fbfefd}
+.cal-open{position:absolute;left:0;right:0;background:rgba(201,245,233,.4)}
+.cal-off{position:absolute;left:0;right:0;padding:.2rem .3rem;overflow:hidden;font-size:.72rem;color:var(--muted);background:repeating-linear-gradient(45deg,rgba(219,227,234,.85) 0 6px,rgba(255,255,255,.6) 6px 12px)}
+.cal-appt{position:absolute;left:3px;right:3px;z-index:1;padding:.15rem .35rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-left:3px solid var(--c);border-radius:.4rem;background:var(--cbg);color:var(--ink);font-size:.75rem;font-weight:500;line-height:1.25;text-align:left}
+.cal-appt:hover{z-index:2;background:var(--cbg);color:var(--ink);box-shadow:var(--shadow)}
+.cal-appt b{font-weight:700}.cal-appt.st-cancelled{text-decoration:line-through}
+.cal-agenda{display:none}
+@media(max-width:47.99rem){.cal-grid{display:none}.cal-agenda{display:block}}
+.agday{margin-bottom:1rem}.agday h2{margin:0 0 .4rem;font-size:1rem}.agday.today h2{color:var(--brand-d)}
+
+/* the dentist portal: dialogs */
+.pdlg{width:min(36rem,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:0;border:0;border-radius:var(--r);box-shadow:0 20px 60px rgba(12,35,64,.3);color:var(--text)}
+.pdlg.wide{width:min(48rem,calc(100% - 2rem))}
+.pdlg::backdrop{background:rgba(12,35,64,.45)}
+.pdlg-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line);background:#fff}
+.pdlg-head h2{margin:0;font-size:1.25rem}
+.x{width:2.25rem;height:2.25rem;padding:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:1.4rem;line-height:1}
+.x:hover{background:var(--line);color:var(--ink)}
+.pdlg-body{padding:1rem 1.25rem 1.25rem}.pdlg-body h3{margin:1.25rem 0 .5rem}
+.pdlg .facts{margin-bottom:.5rem}@media(min-width:40rem){.pdlg .facts{grid-template-columns:8rem 1fr}}
+.movebox{margin-top:1rem;padding:1rem;border-radius:.75rem;background:var(--soft)}
+.movebox h3{margin-top:0}.movebox select{max-width:22rem}
+.movebox .times{display:flex;flex-direction:row;flex-wrap:wrap;gap:.4rem;margin-bottom:.5rem}
+.movebox .slot{width:auto;padding:.45rem .7rem}
+.pnoteform{margin-top:1.25rem}.pnoteform textarea{max-width:none}.pnoteform .actions{align-items:center;margin-top:.5rem}
+
+/* the dentist portal: tabs, search, tables */
+.tabs{display:inline-flex;flex-wrap:wrap;gap:.25rem;margin-bottom:1rem;padding:.25rem;border-radius:999px;background:var(--soft)}
+.tabs button{padding:.4rem .9rem;border-radius:999px;background:transparent;color:var(--muted);font-size:.92rem}
+.tabs button:hover{background:#fff;color:var(--ink)}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(12,35,64,.15)}
+.tabs small{font-weight:600;color:var(--muted)}
+.listtools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem}
+.searchp{margin:0 0 1rem}.searchp input{max-width:20rem}
+.pmain h2.dayh{margin:1.25rem 0 .5rem;font-size:.95rem;color:var(--muted)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.ptable{width:100%;border-collapse:collapse;font-size:.92rem}
+.ptable th,.ptable td{padding:.6rem .8rem;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ptable thead th{background:var(--soft);font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ptable tbody tr:last-child>*{border-bottom:0}
+.ptable.small{margin-top:.5rem;font-size:.85rem}.ptable.small th,.ptable.small td{padding:.3rem .6rem}
+
+/* the dentist portal: availability, profile, team */
+label.opt.big{align-items:flex-start;margin:.75rem 0}
+label.opt.big input{margin-top:.25rem}
+label.opt.big strong{display:block;color:var(--ink)}label.opt.big .hint{margin:0}
+.checkgrid{display:grid;gap:0 1rem;margin-top:1rem}
+@media(min-width:40rem){.checkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:64rem){.checkgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.savebar{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.75rem 0;background:linear-gradient(to top,#fff 75%,rgba(255,255,255,0))}
+.savebar .err{flex:1 1 100%;margin:0}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.5rem}
+.pmain .cardhead h2{margin:0}
+.offlist{list-style:none;margin:0;padding:0}
+.offlist li{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.offlist li:last-child{border-bottom:0}
+.photorow{display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem}
+.photorow .actions{align-items:center;margin:.5rem 0 0}
+label.btn{margin:0}
+.sr:focus-visible+label.btn{outline:3px solid #f5a623;outline-offset:2px}
+.profform textarea,.profform input:not([type=checkbox]){max-width:40rem}
+.teamform{margin-top:1rem}.teamform .copyrow input{max-width:none}
+
+/* reviews and insights (portal, profiles, the patient's appointment page) */
+.stars{color:#f5a623;letter-spacing:.05em;white-space:nowrap}.stars.lg{font-size:1.3rem}
+.revsum{display:grid;gap:1rem 2rem;align-items:center}
+@media(min-width:40rem){.revsum{grid-template-columns:12rem 1fr}}
+.revavg{text-align:center}.revavg strong{display:block;font-size:3rem;line-height:1;color:var(--ink)}.revavg .muted{display:block}
+.dist{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
+.dist li{display:grid;grid-template-columns:4.5rem 1fr 2rem;gap:.6rem;align-items:center;font-size:.88rem}
+.dist.wide li{grid-template-columns:minmax(6rem,14rem) 1fr 2rem}
+.dist li>span:last-child{text-align:right;color:var(--muted)}
+.distbar{height:.55rem;border-radius:999px;background:var(--soft);overflow:hidden}
+.distbar span{display:block;height:100%;border-radius:999px;background:#f5a623}.dist.wide .distbar span{background:var(--brand)}
+.revlist{list-style:none;margin:0;padding:0}
+.review .inbox-head{margin-bottom:.4rem}.review.off{opacity:.7}
+.revtext,.prewrap{white-space:pre-wrap}
+.reply{margin:.75rem 0;padding:.75rem 1rem;border-left:3px solid var(--brand);border-radius:0 .6rem .6rem 0;background:var(--mint-2)}
+.reply p{margin:.25rem 0 0}.reply .actions{margin-top:.5rem}
+.replyform{margin-top:.75rem}.replyform textarea{max-width:none}
+.chart{margin:0}.chart figcaption{margin-bottom:.75rem}
+.bars{display:flex;align-items:flex-end;gap:2px;height:10rem;border-bottom:1px solid var(--line)}
+.vbar{flex:1;min-width:0;border-radius:2px 2px 0 0;background:var(--brand);opacity:.85}.vbar:hover{opacity:1}
+.barlabels{display:flex;justify-content:space-between;margin:.3rem 0 .75rem;font-size:.78rem;color:var(--muted)}
+summary{cursor:pointer;font-size:.9rem;font-weight:600;color:var(--brand)}
+.rate{margin:1rem 0}
+.rate-row{display:inline-flex;gap:.15rem}
+.rate-row label{margin:0;font-size:2rem;line-height:1;color:#c5d0db;cursor:pointer}
+.rate-row label.on{color:#f5a623}
+.rate-row input:focus-visible+label{outline:3px solid #f5a623;outline-offset:2px;border-radius:.3rem}
+.rate-word{margin-left:.75rem;font-weight:700;color:var(--ink);vertical-align:.6rem}
+
+/* profiles: what a claimed listing adds */
+.phead img.photo{object-fit:cover}
+.pname{margin:.15rem 0 0}
+.pbadges{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;margin:.5rem 0 0}
+.prate{display:inline-flex;align-items:center;gap:.35rem;font-weight:700;color:var(--ink);text-decoration:none}
+.profile .pinfo h2{margin:0 0 .75rem}
+.pinfo h3{margin:1.1rem 0 .5rem}.pinfo h3:first-child{margin-top:0}
+.tags{list-style:none;margin:0 0 .75rem;padding:0;display:flex;flex-wrap:wrap;gap:.4rem}
+.tags li{padding:.25rem .7rem;border:1px solid var(--line);border-radius:999px;background:var(--soft);font-size:.88rem;color:var(--ink)}
+.revhead{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}.revhead .big{font-size:2rem;color:var(--ink)}
+.pinfo .revlist li{padding:.9rem 0;border-top:1px solid var(--line)}
+.revmeta{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;margin:0 0 .3rem}
 
 /* pricing */
 .tiers{display:grid;gap:1rem;margin-bottom:1.75rem}

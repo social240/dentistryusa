@@ -14,6 +14,8 @@ assert "/claim/?npi=1306153150" in t and "application/ld+json" in t
 assert "/remove/?npi=1306153150" in t
 # booking box (filled in by booking.js when the practice books online)
 assert 'id="book"' in t and 'data-npi="1306153150"' in t and "/booking.js" in t and 'id="claimBox"' in t
+# what a claimed listing adds (photo, about, insurance, reviews), filled in by profile.js
+assert 'id="pinfo"' in t and "/profile.js" in t
 sm = read(D + "/sitemap.xml")
 assert "/dentist/1306153150-" in sm
 bad = [p for p in pages if not re.search(r"<title>[^<]+</title>", read(p))]
@@ -48,7 +50,7 @@ for name, marker in (("claim", 'id="claim"'), ("remove", 'id="remove"'), ("admin
                      ("account", 'id="account"'), ("appointment", 'id="appt"')):
     s = read(f"{D}/{name}/index.html")
     assert marker in s and 'content="noindex"' in s and f"/{name}/" not in sm, name
-for f in ("config.js", "vendor/supabase-js-2.119.0.js", "booking.js", "account.js", "online.js", "forms.js", "admin.js"):
+for f in ("config.js", "vendor/supabase-js-2.119.0.js", "booking.js", "account.js", "profile.js", "online.js", "forms.js", "admin.js"):
     assert os.path.exists(f"{D}/{f}"), f
 
 # the visit reasons offered on profiles are exactly the ones the database accepts
