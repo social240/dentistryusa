@@ -422,6 +422,16 @@ label.opt.kind small{display:block;color:var(--muted);font-size:.88rem}
 .mine.wide{max-width:none}
 .dash{display:grid;gap:1rem;align-items:start;margin-bottom:1rem}
 .dash>.card{margin-bottom:0}
+.dash-left{display:grid;gap:1rem;min-width:0}.dash-left>.card{margin-bottom:0}
+.dash-fav h2{margin-top:0;font-size:1.3rem}
+.favs{list-style:none;margin:0;padding:0}
+.favs li{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.65rem 0;border-top:1px solid var(--line)}
+.favs li:first-child{border-top:0;padding-top:0}.favs li:last-child{padding-bottom:0}
+.favs li>div{min-width:0}.favs li a:first-child{display:block;font-weight:700;color:var(--ink);text-decoration:none}.favs li a:first-child:hover{text-decoration:underline}
+.favs .muted{display:block;font-size:.84rem}
+.fav-book{flex:none;padding:.45rem .9rem;font-size:.9rem}
+.fav-book.on{background:var(--ink)}
+.fav-call{flex:none;font-size:.88rem;font-weight:700;white-space:nowrap}
 @media(min-width:62rem){.dash{grid-template-columns:minmax(0,23rem) minmax(0,1fr)}}
 .dash-book h2{margin-top:0;font-size:1.3rem}
 .dash-book select,.dash-book input:not([type=radio]){max-width:none;width:100%}

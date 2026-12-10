@@ -171,12 +171,40 @@
     var past = D.appointments.filter(function (a) { return !isUpcoming(a); });
     return [
       h('div', {class: 'dash'}, [
-        h('section', {class: 'card mysec dash-book', 'aria-labelledby': 'bkH'}, [bookingForm()]),
+        h('div', {class: 'dash-left'}, [
+          h('section', {class: 'card mysec dash-fav', 'aria-labelledby': 'favH'}, favorites()),
+          h('section', {class: 'card mysec dash-book', 'aria-labelledby': 'bkH'}, [bookingForm()])]),
         h('section', {class: 'card mysec dash-cal', 'aria-labelledby': 'calH'}, [calendar()])]),
       section('Upcoming appointments', up.length ? h('ul', {class: 'appts'}, up.map(appt)) :
         h('p', {class: 'muted', text: 'Nothing booked yet.'})),
       past.length ? section('Past and cancelled', h('ul', {class: 'appts'}, past.slice(0, 50).map(appt))) : null
     ];
+  }
+
+  // ---------------------------------------------------------------- favorite dentists
+  // The dentists the patient saved (the heart in search results and on /patient/),
+  // above the booking form. "Book" on one who takes online bookings chooses them in
+  // the form below and shows their open times on the calendar; the others show
+  // their phone number.
+  function favorites() {
+    var kids = [h('h2', {id: 'favH', text: 'Favorite dentists'})];
+    if (!D.saved.length) {
+      kids.push(h('p', {class: 'muted'}, ['No favorites yet. Tap Save on a dentist in ', h('a', {href: '/patient/search/', text: 'search results'}),
+        ' and they will show here, ready to book.']));
+      return kids;
+    }
+    kids.push(h('ul', {class: 'favs'}, D.saved.map(function (d) {
+      var chosen = B.npi === d.npi, tel = String(d.phone || '').replace(/\D/g, '');
+      var act = d.books_online
+        ? h('button', {type: 'button', class: 'fav-book' + (chosen ? ' on' : ''), 'aria-pressed': String(chosen), text: chosen ? 'Chosen' : 'Book',
+            'aria-label': (chosen ? 'Chosen: ' : 'Book with ') + d.dentist,
+            on: {click: function () { B.spec = d.specialty; pickDentist(d.npi); }}})
+        : tel ? h('a', {class: 'fav-call', href: 'tel:+1' + tel, text: 'Call ' + phone(tel)}) : h('a', {class: 'fav-call', href: d.url, text: 'View profile'});
+      return h('li', {}, [
+        h('div', {}, [h('a', {href: d.url, text: d.dentist}), h('span', {class: 'muted', text: d.specialty + ' · ' + d.city + ', FL' + (d.books_online ? '' : ' · no online booking')})]),
+        act]);
+    })));
+    return kids;
   }
 
   // ---------------------------------------------------------------- the booking form

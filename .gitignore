@@ -2,5 +2,5 @@
 dist/
 __pycache__/
 
-# Local settings (values can include tokens): never commit
+# Local settings; may hold the Supabase access token
 .env

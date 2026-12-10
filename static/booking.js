@@ -15,10 +15,29 @@
   var TZ_NAME = {'America/New_York': 'Eastern Time', 'America/Chicago': 'Central Time'};
   var SHOW = 6;   // times shown per day before "Show more times"
 
-  function rpc(fn, args) {
+  // A patient who is logged in (the session supabase-js keeps in localStorage):
+  // their booking is sent as them, so the database puts it on their account
+  // (/my/ and /patient/), and the form starts with their email. Null otherwise.
+  function patient() {
+    try {
+      if (localStorage.getItem('dusa-acct') !== 'patient') return null;
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!/^sb-.+-auth-token$/.test(k)) continue;
+        var t = JSON.parse(localStorage.getItem(k) || 'null');
+        if (t && t.access_token && t.expires_at * 1000 > Date.now() + 30000) return {token: t.access_token, email: (t.user && t.user.email) || ''};
+      }
+    } catch (e) { /* storage blocked: book as a guest */ }
+    return null;
+  }
+  function rpc(fn, args, guest) {
+    var headers = {apikey: C.key, 'Content-Type': 'application/json'}, me = guest ? null : patient();
+    if (me) headers.Authorization = 'Bearer ' + me.token;
     return fetch(C.url + '/rest/v1/rpc/' + fn, {
-      method: 'POST', headers: {apikey: C.key, 'Content-Type': 'application/json'}, body: JSON.stringify(args || {})
+      method: 'POST', headers: headers, body: JSON.stringify(args || {})
     }).then(function (r) {
+      // A session the server no longer accepts must not stop a booking: send it again as a guest.
+      if (r.status === 401 && me) return rpc(fn, args, true);
       return r.json().catch(function () { return null; }).then(function (j) {
         if (!r.ok) {
           var e = new Error(j && j.message ? j.message : 'Something went wrong. Please try again.');
@@ -229,6 +248,8 @@
     var dob = h('input', {inputmode: 'numeric', autocomplete: 'bday', placeholder: 'MM/DD/YYYY', maxlength: '10', required: true});
     var phone = h('input', {type: 'tel', autocomplete: 'tel-national', maxlength: '20', required: true});
     var email = h('input', {type: 'email', autocomplete: 'email', maxlength: '254', required: true});
+    var me = patient();
+    if (me && me.email) email.value = me.email;   // their account's email, so the visit shows on their calendar
     var note = h('textarea', {rows: '2', maxlength: '100'});
     var count = h('span', {class: 'hint', id: 'b-count', text: '0 of 100 characters'});
     var err = h('p', {class: 'err', role: 'alert', tabindex: '-1', hidden: true});
