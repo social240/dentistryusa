@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the DentistryUSA static site into dist/. Python 3 stdlib only."""
-import csv, html, json, os, re, shutil, sys
+import csv, html, json, os, re, shutil
 from collections import defaultdict
 from urllib.parse import quote_plus
 
@@ -29,7 +29,7 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
          'family=Inter:wght@400;500;600;700;800&amp;display=swap">')
-# Our own tooth mark (also in style.css as --tooth).
+# Our own tooth mark, used for the favicon.
 TOOTH = ("M7.5 2.5C5 2.5 3.5 4.6 3.5 7.2c0 2.2.9 3.6 1.4 5.6.5 2.1.6 4.5 1.3 6.6.3 1 .9 2.1 1.9 2.1 "
          "1.3 0 1.5-1.7 1.8-3.2.3-1.5.7-3 2.1-3s1.8 1.5 2.1 3c.3 1.5.5 3.2 1.8 3.2 1 0 1.6-1.1 1.9-2.1"
          ".7-2.1.8-4.5 1.3-6.6.5-2 1.4-3.4 1.4-5.6 0-2.6-1.5-4.7-4-4.7-1.7 0-2.8.9-4.5.9s-2.8-.9-4.5-.9z")
