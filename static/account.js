@@ -152,6 +152,7 @@
     }}}, [h('h1', {text: 'Dentist sign-in'}), note ? err(note) : null,
           h('p', {text: 'Use the email on your approved claim, or the email your office added to its team. We will email you a link to sign in. No password needed.'}),
           h('p', {}, [h('label', {for: 'demail', text: 'Email'}), email]), btn, msg,
+          h('p', {class: 'muted'}, ['Have a password? ', h('a', {href: '/login/', text: 'Log in with your password'}), '.']),
           h('p', {class: 'muted'}, ['Not claimed yet? ', h('a', {href: '/claim/', text: 'Claim your free listing'}), '.'])]);
     var perks = h('section', {class: 'perks', 'aria-labelledby': 'perksH'}, [h('h2', {id: 'perksH', text: 'Your practice, in one place'}),
       h('ul', {}, [['calendar', 'Calendar and appointments', 'See every booking, move or cancel it, and mark visits.'],
@@ -169,7 +170,8 @@
     sb.auth.getSession().then(function (s) {
       var session = s.data.session;
       if (!session) { S.loading = false; return signIn(); }
-      rpc('portal_listings').then(function (acct) {
+      // Note an emailed link first, so later password log-ins keep the listing (004_accounts.sql).
+      sb.rpc('remember_email_proof').then(function () {}, function () {}).then(function () { return rpc('portal_listings'); }).then(function (acct) {
         S.acct = acct;
         S.shownFor = session.user.id;
         if (!acct.listings.length) { S.loading = false; return noListing(acct); }
@@ -177,7 +179,12 @@
         S.npi = acct.listings.some(function (l) { return l.npi === S.npi; }) ? S.npi
               : acct.listings.some(function (l) { return l.npi === saved; }) ? saved : acct.listings[0].npi;
         return loadData(msg);
-      }).catch(function (e) { S.loading = false; put(root, [bar(), err(e.message)]); });
+      }).catch(function (e) {
+        S.loading = false;
+        // A session the database no longer trusts (from before the email was proven): start over.
+        if (/sign in again/i.test(e.message)) { S.note = 'For your safety, please sign in again.'; return sb.auth.signOut(); }
+        put(root, [bar(), err(e.message)]);
+      });
     });
   }
 
@@ -206,7 +213,20 @@
       kids.push(h('div', {class: 'card'}, [h('p', {}, ['Your claim for ', h('a', {href: c.url, text: c.dentist}), ' in ' + c.city +
         ', FL is waiting for review. Your portal opens here once it is approved.'])]));
     });
-    if (!acct.pending.length) {
+    if (acct.needs_proof) {
+      // Logged in with a password; a claim or team invite is waiting, but no emailed link has proven the email yet.
+      var pmsg = h('p', {class: 'muted', 'aria-live': 'polite'});
+      kids.push(h('div', {class: 'card'}, [h('h2', {text: 'Confirm your email once'}),
+        h('p', {text: 'To protect your patients, your practice opens here only after you open one emailed link for ' + acct.email + '. After that, your password is enough.'}),
+        h('p', {}, [h('button', {type: 'button', class: 'btn', text: 'Email me the link', on: {click: function (e) {
+          e.target.disabled = true;
+          pmsg.textContent = 'Sending…';
+          sb.auth.signInWithOtp({email: acct.email, options: {emailRedirectTo: location.origin + '/account/'}}).then(function (r) {
+            e.target.disabled = !r.error;
+            pmsg.textContent = r.error ? r.error.message : 'Check your email and open the link on this device. It expires in 1 hour.';
+          });
+        }}})]), pmsg]));
+    } else if (!acct.pending.length) {
       kids.push(h('div', {class: 'card'}, [h('h2', {text: 'No listing yet'}),
         h('p', {text: 'There is no approved listing for ' + acct.email + '. If you claimed your listing with another email, sign out and sign in with that one. If you work at a practice, ask the owner to add you to their team.'}),
         h('p', {}, [h('a', {class: 'btn', href: '/claim/', text: 'Claim your free listing'})])]));
@@ -1075,7 +1095,7 @@
   // setTimeout: supabase-js asks not to call the client from inside this callback.
   sb.auth.onAuthStateChange(function (ev, session) {
     if (ev === 'SIGNED_IN' && session && session.user.id !== S.shownFor && !S.loading) setTimeout(load, 0);
-    if (ev === 'SIGNED_OUT') { S.shownFor = null; S.d = null; setTimeout(signIn, 0); }
+    if (ev === 'SIGNED_OUT') { S.shownFor = null; S.d = null; setTimeout(function () { signIn(S.note); S.note = null; }, 0); }
   });
   load();
 })();

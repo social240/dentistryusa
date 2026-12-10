@@ -5,11 +5,12 @@ A preview is live at https://dentistryusa.netlify.app (Netlify builds it from th
 
 ## What's in the folder
 - `build.py`: reads `data/fl-dentists-seed.csv`, writes the whole site to `dist/`. Python 3, standard library only.
-- `style.css`: the one shared stylesheet. The colours are variables at the top. `test_build.py`: sanity checks.
-- `static/`: browser scripts copied into `dist/` as they are: `search.js`, `forms.js` (claim and remove), `admin.js`, `account.js` (the dentist's account), `booking.js` (booking on profiles, and `/appointment/`), `online.js` ("Book online" on lists), and `vendor/supabase-js-2.119.0.js`.
+- `static/css/site.css`: the header, footer and top bar every page shares. `style.css`: the directory, forms, dentist portal and patient calendar pages (colours are variables at the top). `test_build.py`: sanity checks.
+- **The 2026 designs** (Mike's DentistryUSA-Homepage, -Dentist-Business, -Patient-Home and -Patient-Search files) are four pages: `/` , `/for-dentists/`, `/patient/` and `/patient/search/`. Each has its markup in `templates/<name>.html` (build.py fills the `{{placeholders}}`), the design's own CSS in `static/css/<name>.css` (every rule sits inside one wrapper class such as `.d-home`, so it cannot touch other pages; our changes are at the bottom under "Site adjustments") and a script in `static/` (`home.js`, `business.js`, `patient-home.js`, `find.js`). Images are in `static/img/`. These pages show real data only: the design's sample dentists, ratings, wait times, insurer matching, map, family profiles, notifications and app-store buttons are left out until the site has them.
+- `static/`: browser scripts copied into `dist/` as they are: `nav.js` (header menus; the patient menu once logged in), `forms.js` (claim and remove), `admin.js`, `account.js` (the dentist's account), `booking.js` (booking on profiles, and `/appointment/`), `online.js` ("Book online" on lists), and `vendor/supabase-js-2.119.0.js`.
 - `data/fl-dentists-seed.csv`: 16,874 FL dentists (NPPES, public).
 - `data/removed.txt`: NPIs to leave off the site (one per line).
-- `supabase/migrations/`: the database. `001_booking.sql` (tables, row level security, functions), then `002_dentist_account.sql` (the dentist's account; tables become reachable only through functions).
+- `supabase/migrations/`: the database. `001_booking.sql` (tables, row level security, functions), then `002_dentist_account.sql` (the dentist's account; tables become reachable only through functions), `003_dentist_portal.sql` (the portal) and `004_accounts.sql` (dentist and patient accounts).
 - `supabase/load_dentists.py`: copies the listings into the database.
 - `netlify.toml`: tells Netlify to run `python3 build.py` and publish `dist/`.
 - `dist/`: the generated site (not in git; safe to delete and rebuild).
@@ -25,11 +26,18 @@ The site is **noindex** (robots.txt blocks everything and every page has a noind
 
 ## Database (Supabase)
 Project `dayctjcljbklonolzpyt`. `build.py` holds its URL and publishable key; that key is meant for browsers, and row level security decides what it can do.
-- **Set up a new project:** run `supabase/migrations/001_booking.sql` and then `002_dentist_account.sql` in the SQL editor, then
+- **Set up a new project:** run the files in `supabase/migrations/` in order (001 to 004) in the SQL editor, then
   `SUPABASE_ACCESS_TOKEN=sbp_... SUPABASE_PROJECT_REF=<ref> python3 supabase/load_dentists.py`, then change `SUPABASE_URL` and `SUPABASE_KEY` in `build.py`.
   In Authentication > URL Configuration, allow the site's addresses as redirect URLs (`https://<site>/**`).
 - **Add an admin:** the person signs in once at `/admin/` (an emailed link), then run
   `insert into public.admins (user_id) select id from auth.users where email = '<their email>';`
+- **Two kinds of account (004):** everyone signs in with an emailed link, then picks once per email: `choose_account('dentist')` or `choose_account('patient')`. `my_user()` says who is signed in and which kind (null: not chosen yet).
+  - Dentist: the portal at `/account/`, as before. Existing owners and team members were made dentist accounts when 004 ran.
+  - Patient: lands on their home at `/patient/` (next visit, appointment history, insurance and details from their account, saved dentists, dentist search). "Appointments" in their menu is `/my/`: a booking form (specialty, then a dentist in it who books online, then the visit) beside a month calendar that shows their appointments and the chosen dentist's open times; only open times can be picked and a confirmation comes before `book_appointment` (then upcoming and past lists; details, password and saved dentists on `/my/account/`). For a signed-in patient the header shows Dashboard and an Account menu (My account, Log out) and hides "Claim a listing" (`nav.js`). Database: `my_patient()` (their details, every appointment across dentists with its private link, saved dentists), `save_patient_profile(...)`, `save_dentist(npi, saved)`, `delete_patient_account()` (their appointments stay with the practices, unlinked).
+  - Booking still needs no account. A patient account picks up earlier bookings made with its confirmed email, and new bookings made while signed in with that email are linked to it.
+  - Log in at `/login/` with an emailed link or a password ("Forgot password?" emails a reset link to `/login/?reset=1`; patients can also set one on `/my/`). A password alone never proves the email: managing a listing, and picking up bookings made before the account, need the email proven by an emailed link once (`private.email_proofs`, recorded by `remember_email_proof()`). A link proves only the email the account had when it was opened (changing the email needs a new one), and each new link proof for an account clears any password set before it (unless that link was the sign-up or email-change confirmation), so someone who signed up first with another person's email loses access. So turning off "Confirm email" in Supabase does not let someone take over a dentist's listing or a patient's bookings. Needs the database to update `auth.users` (004 adds a trigger on email changes and clears the password there); Supabase's `postgres` role can.
+  - One email is one kind. An email that manages a listing or has a claim waiting can't become a patient. A patient email can't be approved on a claim or added to a team.
+  - Tables: `accounts` (user, kind), `patients` (name, date of birth, phone, insurance carrier), `saved_dentists`, and `appointments.patient_id`.
 - **Who owns a listing:** the email on an approved claim. That dentist signs in at `/account/` with the same email (confirmed by the emailed link).
 - **Sign-in emails** come from Supabase's built-in sender, which only delivers to members of the Supabase organization, and only 2 per hour for the whole project. Real dentists need a custom SMTP sender first.
 
@@ -51,7 +59,7 @@ Project `dayctjcljbklonolzpyt`. `build.py` holds its URL and publishable key; th
 - `/claim/`: anyone can send a claim (NPI must be 10 digits and in our listings). It lands in the admin inbox.
 - `/remove/`: "remove my listing" or "stop emailing me". Our emails link here (`/remove/?npi=...`, and `&request=stop_emails` to preselect that option). It lands in the admin inbox.
 - `/admin/`: the inbox. Approve or reject claims; mark removal requests done. To take a listing off the site, add its NPI to `data/removed.txt` and push.
-- `/pricing/` (buttons say "Coming soon"), `sitemap.xml`, `robots.txt`.
+- `/for-dentists/` (the practices page with the plans: $99, $299, $599 and $1,199 a month; plan buttons go to `/claim/` until Stripe is connected). `/pricing/` sends visitors there, `sitemap.xml`, `robots.txt`.
 - Footer: support@dentistryusa.com and links to the pages above, including Dentist sign-in.
 
 No emails go out yet: not to patients when they book or when an office cancels, and not to dentists when they get a booking. Patients keep their private link; offices see new bookings at `/account/`.

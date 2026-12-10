@@ -2,11 +2,13 @@
 """Build the DentistryUSA static site into dist/. Python 3 stdlib only."""
 import csv, html, json, os, re, shutil, sys
 from collections import defaultdict
+from urllib.parse import quote_plus
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEED = os.environ.get("SEED_CSV") or os.path.join(HERE, "data", "fl-dentists-seed.csv")
 REMOVED = os.path.join(HERE, "data", "removed.txt")
 STATIC = os.path.join(HERE, "static")
+TEMPLATES = os.path.join(HERE, "templates")
 DIST = os.path.join(HERE, "dist")
 BASE = "https://dentistryusa.com"
 SUPPORT = "support@dentistryusa.com"
@@ -26,16 +28,16 @@ SPONSORED = ('Sponsored placement, when offered, is labeled "Sponsored" and is p
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
-         'family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">')
+         'family=Inter:wght@400;500;600;700;800&amp;display=swap">')
 # Our own tooth mark (also in style.css as --tooth).
 TOOTH = ("M7.5 2.5C5 2.5 3.5 4.6 3.5 7.2c0 2.2.9 3.6 1.4 5.6.5 2.1.6 4.5 1.3 6.6.3 1 .9 2.1 1.9 2.1 "
          "1.3 0 1.5-1.7 1.8-3.2.3-1.5.7-3 2.1-3s1.8 1.5 2.1 3c.3 1.5.5 3.2 1.8 3.2 1 0 1.6-1.1 1.9-2.1"
          ".7-2.1.8-4.5 1.3-6.6.5-2 1.4-3.4 1.4-5.6 0-2.6-1.5-4.7-4-4.7-1.7 0-2.8.9-4.5.9s-2.8-.9-4.5-.9z")
 FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-           '<rect width="24" height="24" rx="6" fill="#c9f5e9"/>'
-           '<path transform="translate(3.6 3.6) scale(.7)" fill="#0f766e" d="' + TOOTH + '"/></svg>')
-# Search box in the header of every page except the home page (which has the big one).
-HSEARCH = ('<form class="hsearch" action="/" method="get" role="search">'
+           '<rect width="24" height="24" rx="6" fill="#082a5e"/>'
+           '<path transform="translate(3.6 3.6) scale(.7)" fill="#fff" d="' + TOOTH + '"/></svg>')
+# Search box in the header of the directory pages (the pages built from the designs have their own).
+HSEARCH = ('<form class="hsearch" action="/patient/search/" method="get" role="search">'
            '<label class="sr" for="hq">Search dentists</label>'
            '<input id="hq" name="q" type="search" placeholder="Name, city, ZIP or specialty">'
            '<button type="submit">Search</button></form>\n')
@@ -69,10 +71,57 @@ def write(path, text):
     with open(p, "w", encoding="utf-8") as f:
         f.write(text)
 
-def page(path, title, desc, body, extra_head="", noindex=False, hero="", wide=False, search=True):
-    """hero: full-width HTML above the page column. wide: body brings its own full-width sections."""
+# "Browse" in the header: kinds of care, grouped as in the design. Each one opens the
+# search results for it (find.js matches a treatment to the specialties that offer it).
+BROWSE = (
+    ("General &amp; preventive", ("Dental exam &amp; consultation", "Dental cleaning", "Dental X-rays", "Fluoride treatment",
+                                  "Dental sealants", "Oral cancer screening")),
+    ("Cosmetic dentistry", ("Teeth whitening", "Porcelain veneers", "Dental bonding", "Smile makeover")),
+    ("Restorative dentistry", ("Dental fillings", "Dental crowns", "Dental bridges", "Dentures", "Dental implants",
+                               "Full-mouth restoration")),
+    ("Orthodontics", ("Braces", "Clear aligners", "Retainers", "Orthodontic consultation")),
+    ("Specialist care", ("Root canal treatment", "Periodontal treatment", "Deep cleaning / scaling", "Tooth extraction",
+                         "Wisdom teeth removal", "Oral surgery", "TMJ / jaw pain", "Sedation dentistry")),
+    ("Children &amp; urgent care", ("Pediatric dentistry", "First dental visit", "Emergency dental care", "Toothache",
+                                    "Broken or chipped tooth", "Lost filling or crown", "Dental abscess")),
+)
+def care_href(name):
+    """The search results for one kind of care. name is HTML text (it may hold &amp;)."""
+    return "/patient/search/?care=" + quote_plus(html.unescape(name))
+BROWSE_HTML = "".join(
+    f"<div><h3>{g}</h3>" + "".join(f'<a href="{care_href(c)}">{c}</a>' for c in items) + "</div>" for g, items in BROWSE)
+# What the search boxes suggest for "what kind of care" (the specialties are added in build()).
+CARE_WORDS = ("Dental cleaning", "Dental exam", "Cosmetic dentistry", "Teeth whitening", "Dental implants", "Braces",
+              "Clear aligners", "Emergency dental care", "Root canal", "Dental filling", "Dental crown", "Tooth extraction",
+              "Wisdom teeth removal", "Dentures", "Gum treatment")
+MEDICAL = ("The content on DentistryUSA is for general information only. DentistryUSA does not provide medical advice, "
+           "diagnosis or treatment. Contact your dental office with any questions about your dental health or care.")
+FOOT_SPECS = []   # [name, slug] of the biggest specialties, for the footer; set in build()
+
+def tpl(name, **values):
+    """A page body from templates/<name>.html with its {{placeholders}} filled in (values are HTML)."""
+    with open(os.path.join(TEMPLATES, name + ".html"), encoding="utf-8") as f:
+        t = re.sub(r"<!--.*?-->\s*", "", f.read(), count=1, flags=re.S)   # the note at the top is for us
+    for k, v in values.items():
+        t = t.replace("{{" + k + "}}", v)
+    left = re.findall(r"\{\{\w+\}\}", t)
+    assert not left, (name, left)
+    return t
+
+def page(path, title, desc, body, extra_head="", noindex=False, hero="", wide=False, search=True, design=None,
+         topbar="A smarter way to find dental care."):
+    """hero: full-width HTML above the page column. wide: body brings its own full-width sections.
+    design: the page is built from one of the designs; body goes inside <div class="d-..."> and the page
+    loads /css/<design>.css in place of /style.css (see static/css/)."""
     url = BASE + "/" + path.replace("index.html", "")
-    inner = body if wide else '<div class="wrap page">\n' + body + "\n</div>"
+    if design:
+        css = f'<link rel="stylesheet" href="/css/{design[1]}.css">'
+        inner = f'<div class="{design[0]}">\n{body}\n</div>'
+        search = False
+    else:
+        css = '<link rel="stylesheet" href="/style.css">'
+        inner = body if wide else '<div class="wrap page">\n' + body + "\n</div>"
+    specs = "".join(f'<a href="/fl/specialty/{sl}/">{esc(n)}</a>' for n, sl in FOOT_SPECS)
     write(path, f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -82,17 +131,28 @@ def page(path, title, desc, body, extra_head="", noindex=False, hero="", wide=Fa
 {'<meta name="robots" content="noindex">' if noindex or not INDEXABLE else ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 {FONTS}
-<link rel="stylesheet" href="/style.css">{extra_head}
+<link rel="stylesheet" href="/css/site.css">{css}<script src="/nav.js" defer></script>{extra_head}
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site"><div class="wrap bar"><a class="logo" href="/"><span class="mark" aria-hidden="true"></span><span>Dentistry<b>USA</b></span></a>
-{HSEARCH if search else ''}<nav aria-label="Main"><a href="/fl/">Florida</a><a href="/pricing/">Pricing</a><a class="pill" href="/claim/">Claim<span class="hs"> a listing</span></a></nav></div></header>
+<div class="topbar">{topbar}</div>
+<header class="site"><div class="sh"><a class="sh-brand" href="/" aria-label="DentistryUSA home"><img src="/img/logo.webp" alt="DentistryUSA" width="230" height="66"></a>
+{HSEARCH if search else ''}<nav class="sh-nav" id="siteNav" aria-label="Main"><details class="sh-dd sh-browse"><summary>Browse</summary><div class="sh-pop sh-browse-pop">
+<div class="sh-intro"><strong>Find the dental care you need</strong><a href="/patient/search/">View all dentists &rarr;</a></div><div class="sh-groups">{BROWSE_HTML}</div></div></details>
+<a class="sh-link" href="/for-dentists/">For dentists</a><span class="sh-div"></span>
+<details class="sh-dd" id="navLogin"><summary>Log in</summary><div class="sh-pop sh-login-pop">
+<div class="sh-opt"><strong>Patients</strong><a href="/login/">Log in <span>&rarr;</span></a></div>
+<div class="sh-opt"><strong>Dentists</strong><a href="/account/">Log in <span>&rarr;</span></a></div></div></details>
+<a class="sh-signup" id="navSignup" href="/login/?new=1">Sign up</a></nav></div></header>
 <main id="main">
 {hero}{inner}
 </main>
-<footer class="site"><div class="wrap"><div><p class="logo"><span>Dentistry<b>USA</b></span></p><p>{FOOT}</p>
-<p>{SPONSORED}</p><p>Questions? Email {SUPPORT_LINK}.</p></div>
-<nav aria-label="Footer"><a href="/fl/">Florida dentists by city</a><a href="/pricing/">Pricing</a><a href="/claim/">Claim a listing</a><a href="/account/">Dentist sign-in</a><a href="/remove/">Remove a listing</a></nav></div></footer>
+<footer class="site"><div class="sf"><div class="sf-grid">
+<nav aria-label="DentistryUSA"><h2>DentistryUSA</h2><a href="/">Home</a><a href="/patient/search/">Find a dentist</a><a href="/fl/">Florida dentists by city</a><a href="mailto:{SUPPORT}">Contact us</a></nav>
+<nav aria-label="For patients"><h2>For patients</h2><a href="/login/">Log in or create account</a><a href="/patient/">My DentistryUSA</a><a href="/my/">My appointments</a><a href="/patient/search/?online=1">Book online</a></nav>
+<nav aria-label="For practices"><h2>For practices</h2><a href="/claim/">List your practice</a><a href="/for-dentists/">Practice solutions</a><a href="/for-dentists/#pricing">Plans and pricing</a><a href="/account/">Dentist sign-in</a><a href="/remove/">Remove a listing</a></nav>
+<nav aria-label="Top specialties"><h2>Top specialties</h2>{specs}</nav></div>
+<div class="sf-note"><p>{FOOT}</p><p>{SPONSORED}</p><p>{MEDICAL}</p><p>Questions? Email {SUPPORT_LINK}.</p></div>
+<div class="sf-bottom"><div>&copy; DentistryUSA</div><div>Florida only for now. Other states are coming soon.</div></div></div></footer>
 </body></html>""")
     return url
 
@@ -217,42 +277,44 @@ def build():
     specs_by_size = sorted(by_spec, key=lambda s: (-len(by_spec[s]), sname[s]))
     urls = []
 
-    # home
+    FOOT_SPECS[:] = [[sname[sl], sl] for sl in specs_by_size if sname[sl] != "Dentist"][:5]
+    city_names = sorted(set(cname.values()))
+    carelist = "".join(f'<option value="{esc(x)}">' for x in list(CARE_WORDS) + sorted(n for n in sname.values() if n != "Dentist"))
+    citylist = "".join(f'<option value="{esc(c)}, FL">' for c in city_names)
+    design_js = SUPABASE_JS
+
+    # home (design: DentistryUSA-Homepage). Real cities, specialties and counts; home.js adds who books online.
     top = sorted(by_city, key=lambda c: -len(by_city[c]))[:24]
-    cl = "".join(f'<li><a href="/fl/{c}/">{esc(cname[c])}</a> <span class="muted">{len(by_city[c]):,}</span></li>' for c in top)
-    tiles = "".join(f'<li><a href="/fl/specialty/{s}/"><span class="ti" aria-hidden="true"></span>{esc(sname[s])}'
-                    f"<small>{len(by_spec[s]):,} dentists</small></a></li>" for s in specs_by_size[:8])
-    more = " &middot; ".join(f'<a href="/fl/specialty/{s}/">{esc(sname[s])}</a> ({len(by_spec[s]):,})'
-                             for s in specs_by_size[8:])
-    more = f'<p class="muted more">More specialties: {more}</p>' if more else ""
-    home_hero = f"""<section class="hero"><div class="deco" aria-hidden="true"></div><div class="wrap">
-<h1>Find a dentist in Florida</h1>
-<p class="sub">Search {len(rows):,} Florida dentists by name, city, ZIP code or specialty.</p>
-<form id="search" class="searchbar" role="search" action="/" method="get">
-<label class="sr" for="q">Dentist name, city, ZIP code or specialty</label>
-<input id="q" name="q" type="search" autocomplete="off" placeholder="e.g. Miami orthodontist, 33145, Smith">
-<button class="go" type="submit">Search</button>
-<ul id="results" class="results" aria-live="polite" hidden></ul></form>
-<p class="note">Florida only for now. Other states are coming soon.</p>
-</div></section>
-"""
-    home_body = f"""<section class="sec"><div class="wrap"><h2>Browse by specialty</h2>
-<ul class="tiles">{tiles}</ul>
-{more}</div></section>
-<section class="sec soft"><div class="wrap"><h2>How DentistryUSA works</h2>
-<ol class="steps">
-<li><span class="n" aria-hidden="true">1</span><h3>Search your way</h3><p>Look up a dentist by name, city, ZIP code or specialty.</p></li>
-<li><span class="n" aria-hidden="true">2</span><h3>See the details</h3><p>Profiles show practice details from the public NPI registry, such as the address and phone.</p></li>
-<li><span class="n" aria-hidden="true">3</span><h3>Free to use</h3><p>No account needed to search. Dentists can claim their own listing for free.</p></li>
-</ol></div></section>
-<section class="sec"><div class="wrap"><h2>Top Florida cities</h2><ul class="list cols">{cl}</ul>
-<p class="after"><a class="btn ghost" href="/fl/">See all Florida cities</a></p></div></section>
-<section class="cta"><div class="wrap"><div><h2>Are you a dentist?</h2>
-<p>Every dentist in Florida has a free DentistryUSA profile. Claim yours to fix details and add your own.</p></div>
-<p class="actions"><a class="btn light" href="/claim/">Claim your free listing</a><a class="btn line" href="/pricing/">See pricing</a></p></div></section>"""
+    arrow = '<span aria-hidden="true">&rarr;</span>'
+    cities = "".join(f'<a class="city-link" href="/fl/{c}/"><span>{esc(cname[c])}</span>{arrow}</a>' for c in top)
+    spec_links = "".join(f'<a class="city-link" href="/fl/specialty/{sl}/"><span>{esc(sname[sl])} '
+                         f'<small>{len(by_spec[sl]):,}</small></span>{arrow}</a>' for sl in specs_by_size)
     urls.append(page("index.html", "Find a Dentist in Florida | DentistryUSA",
-        f"Browse {len(rows):,} Florida dentists by city and specialty. Listings come from the public NPI registry.",
-        home_body, '<script src="/search.js" defer></script>', hero=home_hero, wide=True, search=False))
+        f"Search {len(rows):,} Florida dentists by treatment, city or name, and book online where the practice offers it. "
+        "Listings come from the public NPI registry.",
+        tpl("home", count=f"{len(rows):,}", cities=cities, specs=spec_links, carelist=carelist, citylist=citylist),
+        CONFIG_JS + '<script src="/home.js" defer></script>', design=("d-home", "home")))
+
+    # search results (design: DentistryUSA-Patient-Search). find.js fills it from /search.json and the database.
+    page("patient/search/index.html", "Find a Dentist: Search Results | DentistryUSA",
+        "Search Florida dentists by treatment, specialty, city, ZIP code or name, and see who takes online bookings.",
+        tpl("patient-search", carelist=carelist, citylist=citylist),
+        design_js + '<script src="/find.js" defer></script>', noindex=True, design=("d-ps", "patient-search"))
+
+    # the patient's home, where they land after logging in (design: DentistryUSA-Patient-Home)
+    dircities = "".join(f'<a href="/fl/{c}/">{esc(cname[c])} <small>{len(by_city[c]):,}</small></a>' for c in top)
+    dirspecs = "".join(f'<a href="/fl/specialty/{sl}/">{esc(sname[sl])} <small>{len(by_spec[sl]):,}</small></a>' for sl in specs_by_size)
+    page("patient/index.html", "My DentistryUSA | DentistryUSA",
+        "Your DentistryUSA home: your next visit, appointment history, saved dentists and dentist search.",
+        tpl("patient-home", carelist=carelist, citylist=citylist, dircities=dircities, dirspecs=dirspecs, support=SUPPORT),
+        design_js + '<script src="/patient-home.js" defer></script>', noindex=True, design=("d-ph", "patient-home"))
+
+    # for practices: what DentistryUSA offers and what it costs (design: DentistryUSA-Dentist-Business)
+    urls.append(page("for-dentists/index.html", "For Dental Practices: Plans and Pricing | DentistryUSA",
+        "DentistryUSA for dental practices: a patient marketplace, AI front-office help and practice growth tools. "
+        "Plans from $99 a month. Claiming your listing is free.",
+        tpl("for-dentists", support=SUPPORT), '<script src="/business.js" defer></script>', design=("d-biz", "business"),
+        topbar="DentistryUSA for dental professionals &middot; Powered by MosAIQ"))
 
     # /fl/
     al = "".join(f'<li><a href="/fl/{c}/">{esc(cname[c])}</a> <span class="muted">{len(by_city[c]):,}</span></li>'
@@ -337,24 +399,12 @@ def build():
         "rows": [[r["npi"], r["nm"], r["credential"], ci[cname[r["cslug"]]], si[r["spec"]], r["zip5"]] for r in rows]},
         separators=(",", ":"), ensure_ascii=False))
 
-    # pricing
-    def tier(name, price, items):
-        return (f'<section class="tier"><h2>{name}</h2><p class="price">${price}<span>/month</span></p><ul>' +
-                "".join(f"<li>{i}</li>" for i in items) +
-                '</ul><button type="button" disabled>Coming soon</button></section>')
-    urls.append(page("pricing/index.html", "Pricing | DentistryUSA",
-        "DentistryUSA plans for dentists: Listing $29.99, Premium $49.99, Listing + Website $99.99 per month.",
-        '<div class="tiers">' +
-        tier("Listing", "29.99", ["Photos, hours, insurance accepted", "Your website and booking link"]) +
-        tier("Premium", "49.99", ["Everything in Listing", "No other dentists' ads on your profile", "Monthly report of calls and clicks", "Lock a sponsored spot in your city"]) +
-        tier("Listing + Website", "99.99", ["Everything in Premium", "A one-page website for your practice, hosted by us"]) +
-        """</div>
-<p><strong>Lock your spot.</strong> Hold sponsored spot 1, 2 or 3 in your city and specialty for as long as you stay subscribed. One dentist per spot, first come.</p>
-<p>Monthly. Cancel anytime from your account. The free profile stays free.</p>
-<!-- TODO(Jelo): spec section 7 ROI slider; wire buttons to Stripe Checkout (test mode first). Spec lists a license badge on the Listing tier; omitted until the FL MQA license file is pulled. -->""",
-        hero=band("", "Get found by patients in your area.",
-                  "Every dentist in Florida has a free DentistryUSA profile. Renew your listing to add your photos, "
-                  "hours and booking link, and to show up first in your city.")))
+    # /pricing/ moved into the practices page; old links land there
+    page("pricing/index.html", "Pricing | DentistryUSA", "DentistryUSA plans and pricing for dental practices.",
+        '<p>Plans and pricing are now on the page for dental practices.</p>'
+        '<p class="actions"><a class="btn" href="/for-dentists/#pricing">See plans and pricing</a></p>',
+        '<meta http-equiv="refresh" content="0;url=/for-dentists/#pricing">', noindex=True,
+        hero=band("", "Plans and pricing", "For dental practices."))
 
     form_js = '<script src="/config.js" defer></script><script src="/forms.js" defer></script>'
 
@@ -413,6 +463,31 @@ def build():
         '<noscript><p class="err">The dentist portal needs JavaScript.</p></noscript></div>',
         SUPABASE_JS + '<script src="/account.js" defer></script>', noindex=True, wide=True)
 
+    # log in or create an account (patient or dentist); sends each kind to its own page
+    page("login/index.html", "Log In or Create an Account | DentistryUSA",
+        "Log in to DentistryUSA, or create a free patient or dentist account.",
+        '<div id="login" class="loginpage"><p class="muted">Loading&hellip;</p></div>'
+        '<noscript><p class="err">Logging in needs JavaScript.</p></noscript>',
+        SUPABASE_JS + '<script src="/login.js" defer></script>', noindex=True)
+
+    # the patient's appointments ("Appointments" in their menu): a booking form beside a calendar of their visits
+    page("my/index.html", "My Appointments | DentistryUSA",
+        "Your DentistryUSA appointments: book a visit and see your appointments on one calendar.",
+        '<div id="mine" class="mine"><p class="muted">Loading&hellip;</p></div>'
+        '<noscript><p class="err">Your account page needs JavaScript.</p></noscript>',
+        # every specialty and its page, for the booking form's first question
+        '<script>window.DUSA_SPECS=' + json.dumps(sorted([n, f"/fl/specialty/{sl}/"] for sl, n in sname.items())).replace("</", "<\\/") + ';</script>'
+        + SUPABASE_JS + '<script src="/patient.js" defer></script>', noindex=True,
+        hero=band("", "Appointments", "Book a visit and see your appointments on one calendar."))
+
+    # the patient's account page (header: Account > My account): details, password, saved dentists
+    page("my/account/index.html", "My Account | DentistryUSA",
+        "View and edit your DentistryUSA account: your details, password and saved dentists.",
+        '<div id="mine" class="mine" data-view="account"><p class="muted">Loading&hellip;</p></div>'
+        '<noscript><p class="err">Your account page needs JavaScript.</p></noscript>',
+        SUPABASE_JS + '<script src="/patient.js" defer></script>', noindex=True,
+        hero=band("", "My account", "View and edit your details, password and saved dentists."))
+
     # a patient's appointment, opened from the private link they get when booking (/appointment/#token)
     page("appointment/index.html", "Your Appointment | DentistryUSA",
         "View, change or cancel your dentist appointment.",
@@ -422,7 +497,7 @@ def build():
         hero=band("", "Your appointment", "View, change or cancel it."))
 
     if INDEXABLE:
-        write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /preview/\nDisallow: /account/\nDisallow: /admin/\n"
+        write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /preview/\nDisallow: /account/\nDisallow: /admin/\nDisallow: /login/\nDisallow: /my/\nDisallow: /patient/\n"
               f"Disallow: /appointment/\nDisallow: /claim/\nDisallow: /remove/\n\nSitemap: {BASE}/sitemap.xml\n")
     else:
         write("robots.txt", "# Preview build: not for search engines.\nUser-agent: *\nDisallow: /\n")

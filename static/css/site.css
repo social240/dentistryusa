@@ -1,0 +1,103 @@
+/* DentistryUSA: what every page shares. The top bar, the header (logo, Browse,
+   For dentists, Log in, Sign up; a patient who is logged in gets their own
+   menu from nav.js) and the footer. Colours and type follow the 2026 designs.
+   Pages built from the designs add one file from this folder; every other
+   page adds /style.css. Nothing here leans on either of those. */
+:root{--navy:#082a5e;--red:#e41d36;--red-d:#c3152b;--sh-ink:#14243d;--sh-line:#e7ebf2;--sh-muted:#65758e;
+--sh-font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:var(--sh-font);color:var(--sh-ink);background:#fff}
+main{flex:1 0 auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem;z-index:99}
+
+/* top bar */
+.topbar{background:#0a2b61;color:#fff;padding:10px 18px;text-align:center;font:550 14px/1.4 var(--sh-font)}
+
+/* header */
+header.site{position:relative;z-index:40;background:#fff;border-bottom:1px solid var(--sh-line);font:16px/1.3 var(--sh-font);color:var(--sh-ink)}
+header.site .sh{position:relative;max-width:1440px;margin:0 auto;padding:14px 34px;min-height:92px;display:flex;align-items:center;gap:14px 28px}
+header.site a{color:inherit;text-decoration:none}
+header.site button,header.site summary{all:unset;box-sizing:border-box;cursor:pointer}
+header.site summary::-webkit-details-marker{display:none}
+header.site :is(a,summary,button,input):focus-visible{outline:3px solid #4778bf;outline-offset:3px}
+.sh-brand{flex:none;display:block}
+.sh-brand img{display:block;width:210px;height:auto}
+.sh-nav{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:clamp(18px,3vw,44px)}
+.sh-link,header.site .sh-dd>summary{display:inline-flex;align-items:center;gap:10px;padding:12px 0;font-size:17px;font-weight:550;white-space:nowrap;color:var(--sh-ink)}
+.sh-link:hover,header.site .sh-dd>summary:hover{color:var(--navy)}
+.sh-dd{position:relative;flex:none}
+.sh-dd>summary::after{content:"";width:8px;height:8px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .16s}
+.sh-dd[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.sh-div{flex:none;width:1px;height:29px;background:#e0e6ef}
+header.site .sh-signup{flex:none;padding:14px 24px;border-radius:10px;background:var(--red);color:#fff;font-size:17px;font-weight:650;white-space:nowrap}
+header.site .sh-signup:hover{background:var(--red-d)}
+.sh-pop{position:absolute;top:calc(100% + 8px);right:0;z-index:50;background:#fff;border:1px solid #e5e8ef;border-radius:12px;box-shadow:0 12px 40px rgba(9,38,83,.14);color:var(--sh-ink)}
+/* Browse: every kind of care, grouped */
+.sh-dd.sh-browse{position:static}
+.sh-browse-pop{top:calc(100% - 12px);right:34px;width:min(760px,calc(100vw - 48px));max-height:70vh;overflow:auto;padding:22px 24px}
+.sh-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #e5e8ef;font-size:17px}
+header.site .sh-intro a{font-size:14px;font-weight:650;color:var(--navy);text-decoration:underline}
+.sh-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 18px}
+.sh-groups h3{margin:0 0 6px;font:750 13px/1.3 var(--sh-font);letter-spacing:0;color:var(--navy)}
+header.site .sh-groups a{display:block;padding:7px 5px;border-radius:5px;font-size:14px;line-height:1.25;color:#43536c}
+header.site .sh-groups a:hover,header.site .sh-opt a:hover,header.site .sh-menu a:hover{background:#f0f4fa;color:var(--navy)}
+/* Log in: patients or dentists */
+.sh-login-pop{width:250px;padding:9px 20px}
+.sh-opt{padding:16px 0}.sh-opt+.sh-opt{border-top:1px solid #e4e8ef}
+.sh-opt strong{display:block;font-size:17px;font-weight:650}
+header.site .sh-opt a{display:flex;justify-content:space-between;margin-top:5px;padding:12px 8px 9px;border-radius:5px;font-size:15px;color:#43536c}
+/* a logged-in patient: their pages, then a menu under their name (nav.js) */
+.sh-nav.patient{justify-content:space-between;gap:16px}
+.sh-plinks{display:flex;align-items:center;gap:clamp(14px,2.4vw,32px);margin:0 auto}
+header.site .sh-plinks a{padding:14px 0;border-bottom:3px solid transparent;font-size:16px;font-weight:650;white-space:nowrap}
+header.site .sh-plinks a:hover{color:var(--navy)}
+header.site .sh-plinks a[aria-current]{color:var(--red);border-bottom-color:var(--red)}
+header.site .sh-user>summary{gap:10px;padding:9px 14px;border:1px solid var(--sh-line);border-radius:12px;font-size:16px;font-weight:650}
+.sh-initial{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#eef2f8;color:var(--navy);font-size:13px;font-weight:800}
+.sh-menu{width:240px;padding:8px}
+header.site .sh-menu a{display:block;padding:10px 12px;border-radius:7px;font-size:15px;color:#43536c}
+.sh-menu hr{margin:6px 0;border:0;border-top:1px solid #e4e8ef}
+/* the small search box on directory pages */
+.hsearch{flex:0 1 340px;display:flex;min-width:0;border:1px solid #dbe1eb;border-radius:14px;background:#fff}
+.hsearch:focus-within{border-color:var(--navy);box-shadow:0 0 0 3px rgba(8,42,94,.14)}
+header.site .hsearch input{flex:1;width:auto;min-width:0;max-width:none;border:0;border-radius:14px 0 0 14px;background:transparent;padding:11px 8px 11px 16px;font:15px var(--sh-font);color:var(--sh-ink)}
+header.site .hsearch input:focus-visible{outline:0}
+header.site .hsearch button{margin:4px;padding:0 14px;border-radius:10px;background:var(--red);color:#fff;font-size:14px;font-weight:650}
+@media(max-width:1100px){header.site .sh{gap:12px 20px}.hsearch{flex-basis:260px}}
+@media(max-width:900px){
+header.site .sh{flex-wrap:wrap;padding:12px 16px;min-height:0}
+.sh-brand img{width:170px}
+.hsearch{order:3;flex:1 1 100%}
+.sh-nav{gap:14px}
+.sh-link,header.site .sh-dd>summary{font-size:15px;gap:7px;padding:9px 0}
+.sh-div{display:none}
+header.site .sh-signup{padding:10px 14px;font-size:15px}
+.sh-browse-pop{left:16px;right:16px;top:calc(100% - 6px);width:auto;max-height:65vh;padding:16px}
+.sh-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sh-nav.patient{flex:1 1 100%;order:2}
+.sh-plinks{margin:0;overflow-x:auto;scrollbar-width:none}
+header.site .sh-plinks a{font-size:14px;padding:10px 0}
+}
+@media(max-width:560px){
+.sh-nav{flex:1 1 100%;justify-content:space-between}
+.sh-brand{margin:0 auto 0 0}
+.sh-login-pop{right:-60px}
+header.site .sh-user>summary span.sh-name{display:none}
+}
+
+/* footer */
+footer.site{margin-top:32px;padding:48px 0 22px;background:#20242c;color:#e8edf6;font:16px/1.5 var(--sh-font)}
+footer.site .sf{max-width:1440px;margin:0 auto;padding:0 34px}
+.sf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:30px}
+footer.site h2{margin:0 0 12px;color:#fff;font:700 19px/1.3 var(--sh-font);letter-spacing:0}
+footer.site nav a{display:block;color:#bcc7d9;font-size:16px;line-height:2;text-decoration:none}
+footer.site a:hover{color:#fff}
+.sf-note{margin:26px 0 0;color:#b6bfce;font-size:14px;line-height:1.6}
+.sf-note p{margin:0 0 8px;max-width:none}
+.sf-note a{color:#e8edf6}
+.sf-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 18px;margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);color:#c5d0e0;font-size:15px}
+@media(max-width:900px){.sf-grid{grid-template-columns:1fr 1fr;gap:24px}footer.site .sf{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
