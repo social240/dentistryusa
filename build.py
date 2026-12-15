@@ -111,11 +111,13 @@ def tpl(name, **values):
 def page(path, title, desc, body, extra_head="", noindex=False, hero="", wide=False, search=True, design=None,
          topbar="A smarter way to find dental care."):
     """hero: full-width HTML above the page column. wide: body brings its own full-width sections.
-    design: the page is built from one of the designs; body goes inside <div class="d-..."> and the page
-    loads /css/<design>.css in place of /style.css (see static/css/)."""
+    design: (wrapper class, stylesheet) the page is built from one of the designs; body goes inside
+    <div class="..."> and the page loads /css/<stylesheet>.css in place of /style.css (see static/css/).
+    A third item, True, loads /style.css as well, for pages that also use the directory's own parts."""
     url = BASE + "/" + path.replace("index.html", "")
     if design:
-        css = f'<link rel="stylesheet" href="/css/{design[1]}.css">'
+        css = ('<link rel="stylesheet" href="/style.css">' if len(design) > 2 else "") + \
+              f'<link rel="stylesheet" href="/css/{design[1]}.css">'
         inner = f'<div class="{design[0]}">\n{body}\n</div>'
         search = False
     else:
@@ -365,30 +367,57 @@ def build():
             ld["address"] = {"@type": "PostalAddress", "streetAddress": r["street"],
                              "addressLocality": r["city"], "addressRegion": "FL", "postalCode": r["zip5"], "addressCountry": "US"}
         mates = [m for m in by_practice[r["pkey"]] if m["npi"] != r["npi"]] if not po else []
-        mates_html = ('<h2>Other dentists at this address</h2><ul class="docs">' +
-                      "".join(doc_li(m, addr=False) for m in mates[:8]) + "</ul>") if mates else ""
         tel = re.sub(r"\D", "", r["phone"])
-        phone = f'<dt>Phone</dt><dd><a href="tel:+1{tel}">{esc(r["phone"])}</a></dd>' if r["phone"] else ""
-        call = f'<p class="actions"><a class="btn ghost" href="tel:+1{tel}">Call {esc(r["phone"])}</a></p>' if r["phone"] else ""
-        # Filled in by booking.js when the practice takes online bookings; hidden otherwise.
-        book = (f'<section id="book" class="card book" aria-labelledby="bookH" data-npi="{r["npi"]}" '
-                f'data-dentist="{esc(r["name"] + cred)}" data-address="{esc("" if po else addr)}" '
-                f'data-phone="{esc(r["phone"])}" hidden></section>')
-        urls.append(page(f"dentist/{r['npi']}-{r['nslug']}/index.html", title,
+        name, spec, city, npi = esc(r["name"] + cred), esc(r["spec"]), esc(r["city"]), r["npi"]
+        phone_a = f'<a href="tel:+1{tel}">{esc(r["phone"])}</a>' if r["phone"] else ""
+        maps = "https://www.google.com/maps/search/?api=1&amp;query=" + quote_plus(f"{r['street']}, {place}")
+        spec_url = f"/fl/{r['cslug']}/{r['sslug']}/"
+        mates_html = ('<div class="mates"><h2>Other dentists at this address</h2><ul class="docs">' +
+                      "".join(doc_li(m, addr=False) for m in mates[:8]) + "</ul></div>") if mates else ""
+        # The panel beside the name: booking.js turns it into the booking calendar when the practice
+        # takes online bookings; until then it offers the office phone and the claim link.
+        panel = (f'<aside id="book" class="bookpanel" aria-labelledby="bookH" data-npi="{npi}" data-dentist="{name}" '
+                 f'data-address="{esc("" if po else addr)}" data-phone="{esc(r["phone"])}">'
+                 '<h2 id="bookH">Contact the office</h2>'
+                 '<p class="intro">This office does not take online bookings on DentistryUSA yet.</p>'
+                 + (f'<a class="primary" href="tel:+1{tel}">Call {esc(r["phone"])}</a>' if r["phone"] else "") +
+                 f'<p class="note" id="claimBox"><strong>Is this you?</strong> <a href="/claim/?npi={npi}">Claim your free listing</a> '
+                 'to fix details, add your own and take bookings online.</p></aside>')
+        where = (f"The practice address on file is {esc(addr)}." if not po else
+                 f"The office is in {city}, FL. Call the office for the street address.")
+        how = (f"Call the office at {phone_a}. " if r["phone"] else "") + \
+              "If the office takes online bookings on DentistryUSA, its open times show at the top of this page."
+        urls.append(page(f"dentist/{npi}-{r['nslug']}/index.html", title,
             f"{r['name']}{cred}, {r['spec'].lower()} in {r['city']}, FL. Practice address, phone and NPI from the public NPI registry.",
-            crumbs(("Home", "/"), ("Florida", "/fl/"), (r["city"], f"/fl/{r['cslug']}/"), (r["name"], None)) +
-            f"""<div class="profile"><div>
-<div class="phead"><span class="av xl" aria-hidden="true">{r['ini']}</span><div><h1>{esc(r['name'])}{esc(cred)}</h1>
-<p class="lead">{esc(r['spec'])} in <a href="/fl/{r['cslug']}/">{esc(r['city'])}, FL</a></p></div></div>
-{book}
-<div class="card"><dl class="facts"><dt>Practice address</dt><dd>{esc(addr)}</dd>{phone}<dt>NPI</dt><dd>{r['npi']}</dd></dl>{call}</div>
-<div id="pinfo" class="pinfo" data-npi="{r['npi']}" hidden></div>
+            f"""<div class="crumb"><a href="/fl/{r['cslug']}/">&lsaquo; Dentists in {city}, FL</a><span>/</span><span>{esc(r['name'])}</span></div>
+<div class="layout"><div class="content">
+<div class="identity"><span class="portrait" id="portrait" aria-hidden="true">{r['ini']}</span><div class="identity-content">
+<h1>{name}</h1><p>{spec}</p><div class="muted small">{city}, FL</div><div class="rating" id="rating" hidden></div></div>
+<div class="identity-actions"><button id="save" class="circle" type="button" aria-label="Save this dentist" aria-pressed="false">&#9825;</button>
+<button id="share" class="circle" type="button" aria-label="Share this profile">&#8599;</button></div></div>
+<nav class="navtabs" id="tabs" aria-label="On this page"><a class="active" href="#highlights">Highlights</a><a href="#location">Location</a><a href="#credentials">Background</a><a href="#faqs">FAQs</a></nav>
+<section id="highlights" aria-label="Highlights"><div class="highlights" id="hl">
+<div class="highlight"><div class="hi-icon" aria-hidden="true">&#10022;</div><div><b>{spec}</b><span>Listed in {city}, FL</span></div></div>
+{f'<div class="highlight"><div class="hi-icon" aria-hidden="true">&#9743;</div><div><b>Call the office</b><span>{phone_a}</span></div></div>' if r["phone"] else ''}
+</div></section></div>
+<div class="booking-dock">{panel}</div></div>
+<div class="profile-details">
+<div id="pinfo" data-npi="{npi}" hidden></div>
+<section id="location"><h2>Office location</h2><div class="office-map"><span class="mapmark" aria-hidden="true">&#9679;</span><div><b>{esc(place)}</b>
+<p class="small muted">{esc(addr)}</p>{'' if po else f'<a class="link small" href="{maps}" target="_blank" rel="noopener">View on map &#8599;</a>'}</div></div></section>
+<section id="credentials"><h2>Education and background</h2><dl id="facts"><dt>Specialty</dt><dd>{spec}</dd>
+<dt>Practice address</dt><dd>{esc(addr)}</dd>{f'<dt>Phone</dt><dd>{phone_a}</dd>' if r["phone"] else ''}<dt>Provider NPI</dt><dd>{npi}</dd></dl></section>
+<div id="previews" hidden></div>
+<section id="faqs"><h2>Frequently asked questions</h2>
+<details><summary>Where is the office?</summary><p>{where}</p></details>
+<details><summary>How do I make an appointment?</summary><p>{how}</p></details>
+<details><summary>Where does this information come from?</summary><p>The name, specialty, address and phone come from the public NPI registry and may be out of date. Dentists can claim their listing to correct it and add their own details.</p></details></section>
 {mates_html}
-<p class="muted">This information comes from the public NPI registry and may be out of date. Is something wrong, or should this listing come down? <a href="/remove/?npi={r['npi']}">Ask us to remove it</a>.</p>
-</div>
-<aside class="claim" id="claimBox"><p><strong>Is this you?</strong> Claim your free listing to fix details and add your own.</p>
-<a class="btn" href="/claim/?npi={r['npi']}">Claim your free listing</a></aside></div>""",
-            PROFILE_JS + '<script type="application/ld+json">' + json.dumps(ld).replace("</", "<\\/") + '</script>'))
+<p class="fine">This information comes from the public NPI registry and may be out of date. Is something wrong, or should this listing come down? <a href="/remove/?npi={npi}">Ask us to remove it</a>.</p>
+<div class="morecare"><a class="link" href="{spec_url}">Find more {spec} listings in {city} &rarr;</a><a class="link" href="#main">Back to top &uarr;</a></div>
+</div>""",
+            PROFILE_JS + '<script type="application/ld+json">' + json.dumps(ld).replace("</", "<\\/") + '</script>',
+            design=("dp", "dentist-profile", True)))
 
     # search index: shared city and specialty names, one short row per dentist
     cities = sorted(set(cname.values()))
@@ -464,41 +493,76 @@ def build():
         SUPABASE_JS + '<script src="/account.js" defer></script>', noindex=True, wide=True)
 
     # log in or create an account (patient or dentist); sends each kind to its own page
+    # (design: the sign-in screen of DentistryUSA-Patient-Journey; login.js draws the form)
     page("login/index.html", "Log In or Create an Account | DentistryUSA",
         "Log in to DentistryUSA, or create a free patient or dentist account.",
-        '<div id="login" class="loginpage"><p class="muted">Loading&hellip;</p></div>'
-        '<noscript><p class="err">Logging in needs JavaScript.</p></noscript>',
-        SUPABASE_JS + '<script src="/login.js" defer></script>', noindex=True)
+        '<div class="authgrid"><div class="authart"><img src="/img/auth-care.webp" alt="" width="900" height="1125">'
+        '<div><span class="ey">Your smile. Your care.</span><h2>Dental care, made simpler.</h2>'
+        '<p>Find the right dentist, book online and keep your appointments in one place.</p></div></div>'
+        '<section class="authform"><div id="login" class="loginpage"><p class="muted">Loading&hellip;</p></div>'
+        '<noscript><p class="err">Logging in needs JavaScript.</p></noscript></section></div>',
+        SUPABASE_JS + '<script src="/login.js" defer></script>', noindex=True, design=("j", "journey", True))
 
-    # the patient's appointments ("Appointments" in their menu): a booking form beside a calendar of their visits
+    # The logged-in patient's pages (designs: Patient-Appointments, Patient-My-Profile, Patient-Settings).
+    # patient.js fills #mine from their account; style.css still styles the calendar and favorites on /my/.
+    portal = ("ptl", "portal", True)
+    patient_js = SUPABASE_JS + '<script src="/patient.js" defer></script>'
+    loading = '<p class="muted">Loading&hellip;</p></div><noscript><p class="err">Your account pages need JavaScript.</p></noscript>'
+
+    # "Appointments" in their menu: the next visit, the history, then favorite dentists and a calendar
     page("my/index.html", "My Appointments | DentistryUSA",
-        "Your DentistryUSA appointments: book a visit and see your appointments on one calendar.",
-        '<div id="mine" class="mine"><p class="muted">Loading&hellip;</p></div>'
-        '<noscript><p class="err">Your account page needs JavaScript.</p></noscript>',
-        # every specialty and its page, for the booking form's first question
-        '<script>window.DUSA_SPECS=' + json.dumps(sorted([n, f"/fl/specialty/{sl}/"] for sl, n in sname.items())).replace("</", "<\\/") + ';</script>'
-        + SUPABASE_JS + '<script src="/patient.js" defer></script>', noindex=True,
-        hero=band("", "Appointments", "Book a visit and see your appointments on one calendar."))
+        "Your DentistryUSA appointments: your next visit, your appointment history and your favorite dentists.",
+        '<div class="ah"><section class="ah-hero"><div class="ah-wrap"><div class="ah-bread"><a href="/patient/">My DentistryUSA</a> <span>/ Appointments</span></div>'
+        '<div class="ah-heading"><div><div class="ah-eyebrow">YOUR DENTAL CARE</div><h1>My appointments</h1>'
+        '<p>Manage upcoming visits and keep your dental history in one place.</p></div>'
+        '<a class="p-primary ah-new" href="/patient/search/?online=1">+ Book an appointment</a></div></div></section>'
+        '<div class="ah-wrap ah-content"><div id="mine" class="mine">' + loading + '</div></div>',
+        patient_js, noindex=True, design=portal)
 
-    # the patient's account page (header: Account > My account): details, password, saved dentists
-    page("my/account/index.html", "My Account | DentistryUSA",
-        "View and edit your DentistryUSA account: your details, password and saved dentists.",
-        '<div id="mine" class="mine" data-view="account"><p class="muted">Loading&hellip;</p></div>'
-        '<noscript><p class="err">Your account page needs JavaScript.</p></noscript>',
-        SUPABASE_JS + '<script src="/patient.js" defer></script>', noindex=True,
-        hero=band("", "My account", "View and edit your details, password and saved dentists."))
+    # "My profile": next visit, care journey, care team and insurance
+    page("patient/profile/index.html", "My Profile | DentistryUSA",
+        "Your DentistryUSA profile: your next visit, care journey, care team and dental insurance.",
+        '<section class="mp-hero"><div class="mp-wrap"><div class="mp-welcome"><div><div class="mp-kicker">My DentistryUSA &middot; Personal care profile</div>'
+        '<h1>Welcome back, <span id="welcomeName"></span></h1><p>Your dental health journey, all in one place.</p></div></div>'
+        '<form class="mp-search" action="/patient/search/" method="get" role="search">'
+        '<div><label for="care">What are you looking for?</label><input id="care" name="care" list="careOptions" placeholder="Dentist, treatment or visit reason" autocomplete="off">'
+        f'<datalist id="careOptions">{carelist}</datalist></div>'
+        '<div><label for="loc">Location</label><input id="loc" name="location" list="cityOptions" placeholder="City or ZIP code" autocomplete="off">'
+        f'<datalist id="cityOptions">{citylist}</datalist></div>'
+        '<button class="p-primary" type="submit">Find care</button></form></div></section>'
+        '<div class="mp-wrap"><nav class="mp-tabs" aria-label="On this page"><a class="on" href="#nextVisit">Overview</a><a href="#journey">Care journey</a>'
+        '<a href="#team">Care team</a><a href="#insurance">Insurance</a></nav></div>'
+        '<div class="mp-wrap mp-main"><div id="mine" class="mine" data-view="profile">' + loading + '</div>',
+        patient_js, noindex=True, design=portal)
 
-    # a patient's appointment, opened from the private link they get when booking (/appointment/#token)
+    # "My account" in the menu under their name: details, insurance, password, saved dentists
+    page("my/account/index.html", "Account Settings | DentistryUSA",
+        "Your DentistryUSA account settings: your details, dental insurance, password and saved dentists.",
+        '<div class="ps"><section class="ps-hero"><div class="ps-wrap ps-hero-row"><div><div class="ps-kicker">My DentistryUSA / Account</div>'
+        '<h1>Account settings</h1><p>Manage your information, sign-in and saved dentists.</p></div>'
+        '<div class="ps-account"><div class="ps-avatar" id="heroInitial" aria-hidden="true"></div><div><strong id="heroName"></strong>'
+        '<div class="ps-small">Patient account</div></div></div></div></section>'
+        '<div class="ps-wrap"><div id="mine" class="mine" data-view="account">' + loading + '</div></div>',
+        patient_js, noindex=True, design=portal)
+
+    # the booking steps, opened from "Continue booking" on a profile (design: DentistryUSA-Patient-Journey)
+    page("book/index.html", "Book Your Appointment | DentistryUSA",
+        "Book a dentist appointment: choose your visit, say who is attending and review before booking.",
+        '<div id="bookpage"><p class="muted">Loading&hellip;</p></div>'
+        '<noscript><p class="error">Booking online needs JavaScript. You can also call the dental office.</p></noscript>',
+        BOOKING_JS, noindex=True, design=("j", "journey"))
+
+    # a patient's appointment, opened after booking and from their private link (/appointment/#token):
+    # the confirmation, the details, moving or cancelling it, and the review after the visit
     page("appointment/index.html", "Your Appointment | DentistryUSA",
         "View, change or cancel your dentist appointment.",
-        '<div id="appt" class="appt"><p class="muted">Loading&hellip;</p></div>'
-        '<noscript><p class="err">This page needs JavaScript. To change your appointment, call the dental office.</p></noscript>',
-        BOOKING_JS, noindex=True,
-        hero=band("", "Your appointment", "View, change or cancel it."))
+        '<div id="appt"><p class="muted">Loading&hellip;</p></div>'
+        '<noscript><p class="error">This page needs JavaScript. To change your appointment, call the dental office.</p></noscript>',
+        BOOKING_JS, noindex=True, design=("j", "journey"))
 
     if INDEXABLE:
         write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /preview/\nDisallow: /account/\nDisallow: /admin/\nDisallow: /login/\nDisallow: /my/\nDisallow: /patient/\n"
-              f"Disallow: /appointment/\nDisallow: /claim/\nDisallow: /remove/\n\nSitemap: {BASE}/sitemap.xml\n")
+              f"Disallow: /appointment/\nDisallow: /book/\nDisallow: /claim/\nDisallow: /remove/\n\nSitemap: {BASE}/sitemap.xml\n")
     else:
         write("robots.txt", "# Preview build: not for search engines.\nUser-agent: *\nDisallow: /\n")
     # sitemap limit is 50k URLs per file; this site is well under

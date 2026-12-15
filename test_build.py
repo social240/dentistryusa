@@ -50,6 +50,12 @@ for name, marker in (("claim", 'id="claim"'), ("remove", 'id="remove"'), ("admin
                      ("account", 'id="account"'), ("appointment", 'id="appt"')):
     s = read(f"{D}/{name}/index.html")
     assert marker in s and 'content="noindex"' in s and f"/{name}/" not in sm, name
+# the booking steps and the patient's pages from the journey designs: present, noindex, with their stylesheet
+for name, marker, css in (("book", 'id="bookpage"', "journey"), ("my", 'id="mine"', "portal"), ("my/account", 'data-view="account"', "portal"),
+                          ("patient/profile", 'data-view="profile"', "portal"), ("login", 'id="login"', "journey")):
+    s = read(f"{D}/{name}/index.html")
+    assert marker in s and 'content="noindex"' in s and f"/css/{css}.css" in s and f"/{name}/<" not in sm, name
+assert "/css/dentist-profile.css" in t and 'class="bookpanel"' in t
 for f in ("config.js", "vendor/supabase-js-2.119.0.js", "booking.js", "account.js", "profile.js", "online.js", "forms.js", "admin.js"):
     assert os.path.exists(f"{D}/{f}"), f
 

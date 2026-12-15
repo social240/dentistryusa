@@ -72,7 +72,7 @@
       box.appendChild(h('div', {}, [h('span', {class: 'p-tag', text: 'Your next visit'}), h('h2', {text: 'Ready for your next smile check?'}),
         h('p', {text: 'You have no upcoming appointments. Find dental care that fits your schedule.'}),
         h('div', {class: 'p-actions', style: 'margin-top:16px'}, [h('a', {class: 'p-primary', href: '/patient/search/', text: 'Find a dentist'}),
-          h('a', {class: 'p-secondary', href: '/my/', text: 'Book from my calendar'})])]));
+          h('a', {class: 'p-secondary', href: '/patient/search/?online=1', text: 'See who books online'})])]));
     } else {
       var who = next.booked_for === 'other' ? ' · for ' + [next.first_name, next.last_name].filter(Boolean).join(' ') : '';
       box.appendChild(h('div', {}, [h('span', {class: 'p-tag', text: 'Upcoming appointment'}), h('h2', {text: next.reason || 'Dental visit'}),

@@ -4,7 +4,7 @@
 //   * Someone who is signed in (supabase-js keeps the session in localStorage
 //     as sb-<project>-auth-token) gets a different header:
 //       - a patient (dusa-acct, set by /login/ and the patient pages) gets the
-//         patient menu from the designs: My DentistryUSA, Find a dentist,
+//         patient menu from the designs: My DentistryUSA, My profile, Find a dentist,
 //         Appointments, Saved dentists, and a menu under their name with
 //         My account and Log out. No "For dentists" or "Sign up".
 //       - anyone else signed in (a dentist) gets "My account" (/login/ sends
@@ -29,14 +29,14 @@
   function patientNav(nav) {
     var path = location.pathname, name = '';
     try { name = localStorage.getItem('dusa-name') || ''; } catch (e) { /* no name */ }
-    var links = [['/patient/', 'My DentistryUSA'], ['/patient/search/', 'Find a dentist'], ['/my/', 'Appointments'], ['/patient/#saved-dentists', 'Saved dentists']];
+    var links = [['/patient/', 'My DentistryUSA'], ['/patient/profile/', 'My profile'], ['/patient/search/', 'Find a dentist'], ['/my/', 'Appointments'], ['/patient/#saved-dentists', 'Saved dentists']];
     var row = el('div', {class: 'sh-plinks'}, links.map(function (l) {
       var a = el('a', {href: l[0], text: l[1]});
       if (l[0] === path) a.setAttribute('aria-current', 'page');
       return a;
     }));
     var menu = el('div', {class: 'sh-pop sh-menu'}, [
-      el('a', {href: '/patient/', text: 'My DentistryUSA'}), el('a', {href: '/my/', text: 'Appointments'}),
+      el('a', {href: '/patient/', text: 'My DentistryUSA'}), el('a', {href: '/patient/profile/', text: 'My profile'}), el('a', {href: '/my/', text: 'Appointments'}),
       el('a', {href: '/patient/#saved-dentists', text: 'Saved dentists'}), el('a', {href: '/my/account/', text: 'My account'}),
       el('hr'), el('a', {href: '/login/?out=1', text: 'Log out'})]);
     var user = el('details', {class: 'sh-dd sh-user', id: 'navUser'}, [

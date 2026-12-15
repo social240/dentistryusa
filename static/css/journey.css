@@ -1,0 +1,136 @@
+/* DentistryUSA: the patient's booking journey (design: DentistryUSA-Patient-Journey).
+   Pages: /book/ (booking steps), /appointment/ (confirmation, details, review) and /login/.
+   Everything is under .j, the wrapper build.py puts around the page body. */
+.j{max-width:1180px;margin:auto;padding:30px 28px 64px;min-height:65vh;color:#14243d}
+.j *{box-sizing:border-box}
+.j h1,.j h2,.j h3{color:#082a5e;letter-spacing:-.5px}
+.j h1{font-size:clamp(28px,3.5vw,40px);line-height:1.14;margin:12px 0}
+.j h2{font-size:24px;margin:0 0 12px}
+.j h3{font-size:17px;margin:0 0 8px}
+.j p{line-height:1.55;margin:7px 0 14px}
+.j .muted{color:#65758e;font-size:14px}
+.j .ey{font-size:12px;font-weight:750;color:#65758e;letter-spacing:.08em;text-transform:uppercase}
+.j .crumb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#65758e;margin-bottom:22px}
+.j .crumb a,.j .link{color:#082a5e;text-decoration:underline;text-underline-offset:3px}
+.j .intro{margin-bottom:26px}
+.j .cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:26px;align-items:start}
+.j .panel{background:#fff;border:1px solid #dbe3ef;border-radius:17px;padding:25px;min-width:0;box-shadow:0 5px 18px #082a5e06}
+.j .stack{display:grid;gap:17px}
+.j .soft{background:#f3f7fd}
+.j .notice{border:1px solid #dce5f0;background:#f4f7fb;border-radius:10px;padding:12px 15px;font-size:13px;line-height:1.5;color:#52657c}
+.j .success{background:#eaf6ef;color:#176747;border:1px solid #c9e6d7}
+.j .warning{background:#fff7ed;border-color:#f0dec7;color:#805415}
+.j .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.j .between{justify-content:space-between}
+.j .provider{display:flex;align-items:center;gap:15px;margin-bottom:20px}
+.j .provider h3{font-size:19px;margin:0 0 5px}
+.j .rating{color:#af7409;font-size:13px}
+.j .facts{margin:0}
+.j .facts div{display:flex;gap:12px;justify-content:space-between;padding:13px 0;border-top:1px solid #e7ebf2;font-size:14px}
+.j .facts dt{color:#65758e;flex:0 0 38%}
+.j .facts dd{margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}
+.j .field{display:grid;gap:7px;margin-bottom:17px;min-width:0}
+.j .field label,.j .field>span{font-size:14px;font-weight:650;color:#082a5e}
+.j input:not([type=checkbox]):not([type=radio]),.j select,.j textarea{width:100%;min-width:0;border:1px solid #cbd8ea;border-radius:9px;padding:12px 13px;background:#fff;color:#14243d;font:inherit;font-size:15px}
+.j textarea{min-height:100px;resize:vertical}
+.j input:focus,.j select:focus,.j textarea:focus,.j button:focus-visible,.j a:focus-visible{outline:2px solid #678ec9;outline-offset:2px}
+.j .two{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.j .primary,.j .secondary{display:inline-flex;justify-content:center;align-items:center;gap:8px;border-radius:10px;font-weight:700;font-size:14px;line-height:1.3;padding:12px 18px;text-align:center;cursor:pointer}
+.j .primary{background:#e41d36;color:white;border:1px solid #e41d36}
+.j .primary:hover{background:#c9152d}
+.j .secondary{background:#fff;color:#082a5e;border:1px solid #cbd8ea}
+.j .secondary:hover{background:#eff4fb}
+.j button:disabled{opacity:.48;cursor:not-allowed}
+.j .actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #e7ebf2;padding-top:20px;margin-top:24px}
+.j .steps{display:flex;align-items:flex-start;gap:8px;list-style:none;padding:0;margin:0 0 24px}
+.j .steps li{flex:1;min-width:0;font-size:12px;color:#65758e;font-weight:600}
+.j .steps li:before{content:'';display:block;height:4px;border-radius:8px;background:#e1e8f1;margin-bottom:8px}
+.j .steps li.on{color:#082a5e}
+.j .steps li.on:before{background:#082a5e}
+.j .steps li[aria-current=step]:before{background:#e41d36}
+.j .choice{border:1px solid #dce4ef;border-radius:11px;display:flex;align-items:flex-start;gap:10px;padding:13px;margin-bottom:10px;cursor:pointer;line-height:1.45;font-size:14px}
+.j .choice input{accent-color:#082a5e;margin-top:3px;flex:none}
+.j .choice:has(input:checked){background:#f2f6fc;border-color:#91acd0}
+.j .check{display:flex;align-items:flex-start;gap:9px;font-size:14px;line-height:1.5;margin:14px 0}
+.j .check input{accent-color:#082a5e;margin-top:4px;flex:none}
+.j .hero-confirm{text-align:center;padding:32px 20px;margin-bottom:25px;border-radius:20px;background:linear-gradient(115deg,#eef4fc,#fff 75%);border:1px solid #e4ebf5}
+.j .circle{width:65px;height:65px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;background:#e4f3e9;color:#167548;font-size:32px;font-weight:700}
+.j .prep{display:flex;gap:13px;align-items:flex-start;padding:16px 0;border-bottom:1px solid #e7ebf2}
+.j .prep:last-child{border-bottom:0}
+.j .prep input{accent-color:#082a5e;margin-top:5px}
+.j .prep .fill{flex:1}
+.j .prep p{margin:4px 0}
+.j .stars{display:flex;gap:3px;flex-wrap:wrap}
+.j .stars button{font-size:32px;line-height:1;color:#c8d2df;padding:6px;min-width:36px}
+.j .stars button.lit{color:#e6a51d}
+.j .tag{display:inline-flex;align-items:center;gap:7px;background:#edf3fc;color:#082a5e;border-radius:20px;padding:6px 10px;font-size:12px;font-weight:650}
+.j .authgrid{display:grid;grid-template-columns:1fr 1fr;gap:0;overflow:hidden;border:1px solid #dbe3ef;border-radius:22px;max-width:940px;margin:25px auto}
+.j .authart{background:#082a5e;color:white;padding:38px;display:flex;flex-direction:column;justify-content:flex-end;min-height:510px;position:relative;overflow:hidden}
+.j .authart img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.j .authart:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 10%,#082a5eea 90%)}
+.j .authart div{position:relative;z-index:1}
+.j .authart h2{color:#fff;font-size:32px}
+.j .authform{padding:38px;min-width:0}
+.j .authform .primary{width:100%}
+.j .file-note{font-size:12px;overflow-wrap:anywhere;color:#65758e}
+.j [hidden]{display:none!important}
+.j .error{color:#b01b32;font-size:13px;min-height:18px;margin:7px 0}
+.j .full{width:100%}
+.j .daygrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0}
+.j .daygrid button{border:1px solid #dce4ef;border-radius:8px;background:#edf3fc;color:#082a5e;padding:10px 2px;font-size:12px;line-height:1.4}
+.j .daygrid button[aria-pressed=true]{background:#082a5e;color:white}
+.j .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.j .slots button[aria-pressed=true]{background:#082a5e;color:white}
+.j .danger{color:#b61c32}
+.j .authform h1{font-size:32px}
+.j .help{font-size:13px;color:#65758e}
+.j .small{font-size:13px}
+.j .panel hr{border:0;border-top:1px solid #e7ebf2;margin:20px 0}
+.j .pill{font-size:12px;font-weight:700;display:inline-block;padding:7px 11px;border-radius:99px;background:#eaf6ef;color:#176747}
+@media(max-width:850px){.j .cols{grid-template-columns:1fr}.j .authgrid{grid-template-columns:1fr}.j .authart{min-height:210px;padding:24px}.j .authart h2{font-size:25px}.j .authform{padding:25px}.j .summary{order:-1}.j .panel{padding:20px}.j .two{gap:10px}.j{padding:22px 18px 42px}}
+@media(max-width:480px){.j .two{grid-template-columns:1fr;gap:0}.j .steps li{font-size:10px}.j .panel{padding:17px}.j .authform{padding:20px}.j .slots{grid-template-columns:repeat(2,1fr)}.j .stars button{font-size:28px;min-width:30px;padding:4px}.j .facts div{font-size:13px}.j .authart{min-height:180px}.j .daygrid{gap:3px}.j .daygrid button{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.j *{scroll-behavior:auto!important;transition:none!important}}
+
+/* --- Site adjustments: real data,so dentists show initials or their own photo,and times come from the office --- */
+.j a{color:inherit}
+.j a.primary,.j a.secondary{text-decoration:none}
+.j a.primary{color:#fff}
+.j button{font:inherit}
+.j button.primary,.j button.secondary{font-weight:700;font-size:14px}
+.j button.link{background:none;border:0;cursor:pointer;font-size:14px}
+.j .provider .av,.j .provider img{width:78px;height:78px;border-radius:50%;flex:none;object-fit:cover}
+.j .provider .av{display:grid;place-items:center;background:#edf3fc;color:#082a5e;font-weight:750;font-size:26px;border:1px solid #dce6f6}
+.j .daygrid button{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.j .daygrid button b{font-size:13px}
+.j .daygrid button small{font-size:10px}
+.j .daygrid button:disabled{background:#f0f1f3;border-color:#eceef2;color:#7e8793;opacity:1}
+.j .slots button{border:1px solid #d4deeb;border-radius:8px;background:#fff;color:#082a5e;padding:10px;font-size:13px;font-weight:650;cursor:pointer}
+.j .range{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:650;font-size:14px;color:#082a5e;margin-top:6px}
+.j .range button{width:32px;height:32px;border-radius:50%;border:1px solid #d9e2ef;background:#fff;color:#082a5e;font-size:19px;cursor:pointer}
+.j .error:empty{display:none}
+.j .error{font-size:14px;font-weight:600}
+.j .okmsg{border-radius:10px;padding:12px 15px;font-size:14px;margin-bottom:18px}
+.j .hero-confirm h1{margin:8px 0}
+.j .hero-confirm p{max-width:560px;margin-left:auto;margin-right:auto}
+.j .stars.read{color:#e6a51d;font-size:22px;letter-spacing:2px}
+.j .stars button{background:none;border:0;cursor:pointer}
+.j .reply{border-left:3px solid #dbe3ef;padding:4px 0 4px 14px;margin-top:12px}
+.j .prewrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.j .copyrow{display:flex;gap:8px}
+.j .copyrow input{flex:1}
+.j .stack .primary,.j .stack .secondary{width:100%}
+.j dialog{border:0;border-radius:16px;padding:26px;width:min(460px,calc(100vw - 28px));color:#14243d;box-shadow:0 20px 60px #082a5e35}
+.j dialog::backdrop{background:#10254088}
+.j dialog .actions{margin-top:16px}
+.j .times-title{margin:16px 0 8px}
+.j button.link{padding:8px 0;text-decoration:underline;text-underline-offset:3px;color:#082a5e}
+.j .copyrow .secondary{width:auto;flex:none}
+.j .actions .primary,.j .actions .secondary{width:auto}
+/* /login/: the form login.js draws (cards and buttons from /style.css) inside the sign-in layout */
+.j .authart .ey{color:#d8e7ff}
+.j .authart p{color:#e6eefb;margin-bottom:0}
+.j .authform .loginpage{max-width:none}
+.j .authform .card{border:0;box-shadow:none;padding:0;background:none;margin:0}
+.j .authform .btn{width:100%}
+.j .authform .kindbtns .btn{width:auto}
+.j .authform h2{font-size:28px}

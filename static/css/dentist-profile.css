@@ -1,0 +1,123 @@
+/* DentistryUSA: a dentist's profile (design: DentistryUSA-Dentist-Profile v3).
+   Loaded after /style.css on every /dentist/ page; everything is under .dp. */
+.dp{--ink:#14243d}
+.dp{max-width:1250px;margin:auto;padding:24px 28px 0;color:var(--ink)}
+.dp h1{font-size:36px;line-height:1.14;letter-spacing:-.9px;color:var(--navy);margin:0 0 8px}
+.dp h2{font-size:25px;letter-spacing:-.5px;margin:0 0 16px;color:var(--navy);font-weight:720}
+.dp h3{font-size:17px;margin:0 0 8px;color:var(--navy)}
+.dp p{margin:0 0 12px;line-height:1.6}
+.dp button,.dp input,.dp select{font:inherit}
+.dp button{cursor:pointer}
+.dp button:disabled{cursor:default;opacity:.55}
+.dp .muted{color:#65758e}
+.dp .small{font-size:13px}
+.dp .crumb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#65758e;margin-bottom:24px}
+.dp .crumb a{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+.dp .layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(365px,1fr);gap:38px;align-items:start}
+.dp .identity{display:flex;gap:22px;align-items:center;margin:7px 0 23px}
+.dp .portrait{width:124px;height:124px;border-radius:50%;object-fit:cover;background:#edf3fa;border:1px solid #e2e9f4;flex:none}
+.dp .identity-content{flex:1;min-width:0}
+.dp .identity-actions{display:flex;gap:7px;align-self:flex-start}
+.dp .circle{border:1px solid #d6dfeb;border-radius:50%;height:39px;width:39px;background:white;color:var(--navy);font-size:20px;flex:none}
+.dp .circle.on{color:var(--red);background:#fff1f4}
+.dp .stars{color:#c99519;letter-spacing:1px}
+.dp .rating{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px}
+.dp .link{border:0;background:none;padding:0;color:var(--navy);text-decoration:underline;text-underline-offset:3px;font-weight:650}
+.dp .navtabs{display:flex;gap:24px;overflow:auto;scrollbar-width:none;position:sticky;top:0;z-index:5;background:white;border-bottom:1px solid #dbe3ef}
+.dp .navtabs a{white-space:nowrap;padding:14px 0;color:#4e607b;font-size:14px;font-weight:600;border-bottom:3px solid transparent}
+.dp .navtabs a.active{color:var(--navy);border-color:var(--red)}
+.dp section{padding:28px 0;border-bottom:1px solid #e1e7ef;scroll-margin-top:58px}
+.dp .highlights{display:grid;gap:17px}
+.dp .highlight{display:flex;align-items:center;gap:13px}
+.dp .hi-icon{width:42px;height:42px;border-radius:50%;background:#edf4fd;display:grid;place-items:center;color:var(--navy);font-size:19px;flex:none}
+.dp .highlight b{display:block;color:var(--navy);margin-bottom:3px}
+.dp .highlight span{font-size:14px;color:#596c83}
+.dp .bookpanel{position:static;border:1px solid #d6dfeb;border-radius:14px;box-shadow:0 9px 30px #082a5e0c;padding:24px;background:white}
+.dp .bookpanel h2{font-size:25px;margin-bottom:5px}
+.dp .bookpanel .intro{font-size:13px;margin-bottom:18px;color:#65758e}
+.dp .bookpanel label,.dp .label{display:block;font-size:13px;font-weight:650;color:var(--navy);margin:14px 0 5px}
+.dp select,.dp input[type=search]{width:100%;padding:11px 12px;border:1px solid #cbd7e7;border-radius:8px;background:white;color:var(--ink);font-size:14px;min-width:0}
+.dp .patienttype{display:flex;gap:8px;margin-top:13px}
+.dp .patienttype button,.dp .times button{background:#fff;border:1px solid #d4deeb;color:var(--navy);border-radius:7px;padding:9px 10px;flex:1;font-size:13px;font-weight:650}
+.dp .patienttype .on,.dp .times .on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.dp .network{background:#edf8f1;color:#137449;padding:9px 11px;border-radius:7px;font-size:12px;margin:10px 0}
+.dp .range{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:20px 0 9px;color:var(--navy);font-weight:650;font-size:13px}
+.dp .arrow{display:grid;place-items:center;flex:none;width:30px;height:30px;min-height:0;padding:0;line-height:1;border-radius:50%;border:1px solid #d9e2ef;background:#fff;color:var(--navy);font-size:19px}
+.dp .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.dp .day{display:flex;flex-direction:column;align-items:center;min-height:74px;gap:2px;padding:7px 2px;background:#edf3fc;border:1px solid #dce6f6;border-radius:6px;color:var(--navy);font-size:11px;line-height:1.25}
+.dp .day b{font-size:12px;margin-top:5px}
+.dp .day small{font-size:10px}
+.dp .day:disabled{background:#f0f1f3;border-color:#eceef2;color:#7e8793;opacity:1}
+.dp .day.on{background:var(--red);color:white;border-color:var(--red)}
+.dp .times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.dp .primary{width:100%;padding:13px 16px;border:0;border-radius:9px;background:var(--red);color:white;font-weight:720;font-size:15px}
+.dp .bookingnote{text-align:center;font-size:11px;color:#65758e;margin:10px 0 0}
+.dp .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:15px 0}
+.dp .stat{border:1px solid #dce4ef;border-radius:10px;padding:14px 12px;background:#fff}
+.dp .stat strong{display:block;font-size:27px;color:var(--navy);margin-top:5px}
+.dp .stat span{font-size:12px;color:#65758e}
+.dp .review-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dp .mini-review{border:1px solid #e0e7f1;border-radius:10px;padding:15px}
+.dp .mini-review p{font-size:14px}
+.dp .office-map{background:#edf4f4;border:1px solid #d8e4e5;border-radius:11px;padding:20px;display:flex;gap:15px;align-items:center;margin-top:15px}
+.dp .mapmark{font-size:27px;color:var(--red)}
+.dp dl{display:grid;grid-template-columns:145px 1fr;gap:14px 18px;font-size:14px;margin:0}
+.dp dt{font-weight:650;color:var(--navy)}
+.dp dd{margin:0;color:#556981}
+.dp .reviewtools{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin:18px 0}
+.dp .review{border-top:1px solid #e5eaf2;padding:18px 0}
+.dp .review p{margin:8px 0;font-size:15px}
+.dp details{border-top:1px solid #e3e9f2;padding:15px 0}
+.dp summary{cursor:pointer;font-weight:650;color:var(--navy);font-size:15px}
+.dp details p{margin:10px 0 0;color:#596c83;font-size:14px}
+.dp .morecare{padding:25px 0;display:flex;gap:10px;flex-wrap:wrap}
+.dp .mobile-book{display:none}
+.dp [hidden]{display:none!important}
+.dp .tip{padding:10px 12px;border-radius:8px;background:#f5f7fb;color:#607087;font-size:12px;line-height:1.5;margin:12px 0}
+.dp .success{color:#137449}
+.dp button:focus-visible,.dp a:focus-visible,.dp select:focus-visible,.dp input:focus-visible{outline:3px solid #88a9e0;outline-offset:2px}
+@media(max-width:1050px){.dp{padding:20px}.dp .layout{gap:22px;grid-template-columns:minmax(0,1.2fr) minmax(340px,1fr)}.dp .portrait{width:98px;height:98px}.dp .identity{gap:15px}.dp h1{font-size:30px}.dp .navtabs{gap:15px}.dp .bookpanel{padding:18px}.dp .identity-actions{flex-direction:column}}
+@media(max-width:760px){.dp{padding:17px 15px 0}.dp .layout{display:flex;flex-direction:column;gap:0}.dp .content{display:contents}.dp .layout>*{width:100%;min-width:0}.dp .identity{order:-3}.dp .bookpanel{width:100%;min-width:0}.dp .bookpanel{position:relative;top:auto;order:-1;margin-bottom:20px}.dp .identity{margin:5px 0 18px}.dp .portrait{width:78px;height:78px}.dp h1{font-size:27px}.dp .navtabs{top:0;gap:17px}.dp .navtabs a{font-size:13px}.dp .review-grid{grid-template-columns:1fr}.dp .stats{gap:6px}.dp .stat{padding:11px 8px}.dp .stat strong{font-size:22px}.dp dl{grid-template-columns:110px 1fr}.dp .mobile-book{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:30;display:block;background:var(--red);color:#fff;padding:12px 20px;border:0;border-radius:999px;font-weight:700;box-shadow:0 6px 20px #082a5e44;white-space:nowrap}.dp .crumb{margin-bottom:14px}.dp .bookpanel h2{font-size:22px}.dp .day{min-height:64px}.dp section{padding:24px 0}}
+@media(max-width:760px){.dp .navtabs{width:100%;min-width:0;max-width:100%}.dp .identity,.dp section,.dp .morecare{width:100%;min-width:0}}
+.dp .layout{padding-bottom:32px;border-bottom:1px solid #e1e7ef}
+.dp .booking-dock{min-width:0;align-self:start;width:100%}
+.dp .booking-dock .bookpanel{position:static;top:auto;left:auto;width:100%;height:auto;max-height:none;overflow:visible;overscroll-behavior:auto;}
+.dp .navtabs{position:static;top:auto}
+.dp .profile-details{max-width:960px;margin:0 auto;padding:10px 0 0;min-width:0}
+.dp #highlights{border-bottom:0}
+.dp #booking{scroll-margin-top:20px}
+@media(max-width:760px){.dp .booking-dock{display:contents}.dp .booking-dock .bookpanel{order:-1;margin-bottom:20px}.dp .layout{padding-bottom:10px}.dp .profile-details{padding-top:0}}
+
+/* --- Site adjustments: real listings. Initials until the dentist adds a photo; ratings,reviews,insurance
+   and services show only when the practice has them; the panel offers the phone when there is no online booking --- */
+.dp a{color:inherit}
+.dp span.portrait{display:grid;place-items:center;color:var(--navy);font-weight:760;font-size:40px;letter-spacing:-1px}
+.dp .identity p{margin:0 0 4px}
+.dp .rating a{color:var(--navy);font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.dp a.primary{display:block;text-align:center;text-decoration:none;color:#fff}
+.dp .primary:hover{background:var(--red-d)}
+.dp .bookpanel .note{font-size:13px;color:#65758e;margin:12px 0 0;line-height:1.5}
+.dp .bookpanel .note a,.dp .bookingnote a{color:var(--navy);text-decoration:underline;text-underline-offset:3px;font-weight:650}
+.dp .bookpanel h3{font-size:15px;margin:18px 0 6px}
+.dp .day{cursor:pointer}
+.dp .day:disabled{cursor:default}
+.dp .day.on small,.dp .day.on b{color:#fff}
+.dp .times .none{grid-column:1/-1;font-size:13px;color:#65758e;margin:0}
+.dp .err{color:#b01b32;font-size:13px;font-weight:600;margin:8px 0}
+.dp .tags{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px}
+.dp .tags li{border:1px solid #dce5f0;border-radius:8px;color:var(--navy);padding:9px 12px;font-size:13px;font-weight:600;background:#fff}
+.dp .stats.one{grid-template-columns:minmax(0,220px)}
+.dp .review b{color:var(--navy)}
+.dp .review .reply{border-left:3px solid #dbe3ef;padding:2px 0 2px 14px;margin-top:10px}
+.dp .prewrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.dp .office-map{margin-top:6px}
+.dp .office-map p{margin:2px 0 6px}
+.dp .mates{padding:28px 0;border-bottom:1px solid #e1e7ef}
+.dp .mates .docs{margin:0}
+.dp .fine{font-size:13px;color:#65758e;margin:22px 0 0}
+.dp .fine a{text-decoration:underline}
+.dp a.mobile-book{text-decoration:none}
+.dp .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#082a5e;color:#fff;border-radius:10px;padding:11px 16px;font-size:14px;z-index:40;box-shadow:0 8px 24px #082a5e44}
+.dp .navtabs a,.dp .crumb span a{text-decoration:none}
+.dp .circle{display:grid;place-items:center;line-height:1;padding:0}
+.dp .times-title{margin-top:14px}
