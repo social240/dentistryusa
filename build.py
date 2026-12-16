@@ -486,11 +486,12 @@ def build():
         hero=band("", "Admin inbox", "Claims and removal requests."))
 
     # the dentist portal (sign-in required; the database decides which listings they manage)
+    # (design: DentistryUSA-Dentist-Portal-v01; once signed in, account.js draws the portal over the whole window)
     page("account/index.html", "Dentist Portal | DentistryUSA",
         "Sign in to the DentistryUSA dentist portal: your calendar, appointments, online booking, profile, reviews and insights.",
-        '<div class="wrap xwide page"><div id="account" class="account"><p class="muted">Loading&hellip;</p></div>'
-        '<noscript><p class="err">The dentist portal needs JavaScript.</p></noscript></div>',
-        SUPABASE_JS + '<script src="/account.js" defer></script>', noindex=True, wide=True)
+        '<div id="account" class="account"><div class="wrap xwide page"><p class="muted">Loading&hellip;</p></div></div>'
+        '<noscript><div class="wrap page"><p class="err">The dentist portal needs JavaScript.</p></div></noscript>',
+        SUPABASE_JS + '<script src="/account.js" defer></script>', noindex=True, design=("dpt", "dentist-portal", True))
 
     # log in or create an account (patient or dentist); sends each kind to its own page
     # (design: the sign-in screen of DentistryUSA-Patient-Journey; login.js draws the form)

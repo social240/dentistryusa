@@ -1,15 +1,20 @@
-// DentistryUSA dentist portal (/account/). Sign-in is an emailed link.
-// Once signed in with the email on an approved claim (or an email the owner added
-// to their team), the dentist and their office manage the listing here:
-//   Home          today's schedule, numbers and a to-do list
-//   Calendar      the week, with appointments, opening hours and time off
-//   Appointments  upcoming, past and cancelled; move, cancel, mark, private notes
-//   Patients      everyone who booked, with their visits
-//   Availability  online booking, new patients, visit reasons, hours, time off
-//   Profile       photo, about, languages, insurance, services, website
-//   Reviews       patient reviews, public replies
-//   Insights      profile views, calls, website clicks, bookings
-//   Settings      team access, plan, account
+// DentistryUSA dentist portal (/account/), in the design of DentistryUSA-Dentist-Portal-v01.
+// Sign-in is an emailed link. Once signed in with the email on an approved claim (or an
+// email the owner added to their team), the dentist and their office manage the listing:
+//   Home              numbers, booking readiness, what needs attention, today's schedule
+//   Inbox             new bookings, reschedules, cancellations and past visits; move,
+//                     cancel, mark, private notes
+//   Calendar          a day or a week, with appointments, opening hours and time off
+//   Patients          everyone who booked, with their visits
+//   Performance       profile views, calls, website clicks, bookings
+//   Reviews           patient reviews, public replies
+//   Providers         the account's listings; photo, education, languages, services
+//   Booking channels  where patients book, and the booking link
+//   Settings          practice details, hours, visit reasons, insurance, booking link, team
+//   Help & support
+// Parts of the design with nothing behind them in the database are left out (patient
+// intake, sponsored campaigns, locations, billing, Google Business Profile, appointments
+// made by the office).
 // The database functions (supabase/migrations/003_dentist_portal.sql) check who
 // is asking on every call; this page only shows what they return.
 (function () {
@@ -29,24 +34,38 @@
                   'Wisdom teeth removal', 'Dental implants', 'Dentures', 'Teeth whitening', 'Veneers', 'Clear aligners',
                   'Braces', 'Gum disease treatment', 'Children’s dentistry', 'Emergency care', 'Sedation',
                   'Night guards', 'Bonding'];
-  var ROUTES = [['home', 'Home'], ['calendar', 'Calendar'], ['appointments', 'Appointments'], ['patients', 'Patients'],
-                ['availability', 'Availability'], ['profile', 'Profile'], ['reviews', 'Reviews'], ['insights', 'Insights'],
-                ['settings', 'Settings']];
+  // The menu, in the design's groups: [route, label, icon].
+  var NAV = [['Workspace', [['home', 'Home', 'home'], ['inbox', 'Inbox', 'inbox'], ['calendar', 'Calendar', 'calendar'], ['patients', 'Patients', 'users']]],
+             ['Grow your practice', [['performance', 'Performance', 'chart'], ['reviews', 'Reviews', 'star'], ['providers', 'Providers', 'badge'], ['channels', 'Booking channels', 'grid']]],
+             ['Manage', [['settings', 'Settings', 'settings'], ['help', 'Help & support', 'help']]]];
+  var TITLES = {};
+  NAV.forEach(function (g) { g[1].forEach(function (r) { TITLES[r[0]] = r[1]; }); });
+  // Links from before this design (bookmarks) still open the right page.
+  var MOVED = {appointments: 'inbox', availability: 'settings/availability', profile: 'providers/profile', insights: 'performance'};
   var ICONS = {
-    home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
-    calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
-    appointments: 'M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8 11h8M8 15h5',
-    patients: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6',
-    availability: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
-    profile: 'M3 5h18v14H3zM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16a3.5 3.5 0 0 1 7 0M14 9h4M14 13h4',
-    reviews: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z',
-    insights: 'M4 20V11M10 20V4M16 20v-8M2 20h20',
-    settings: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
-    out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'
+    home: 'M3 10 12 3l9 7v10H3z M9 20v-7h6v7',
+    inbox: 'M3 4h18v15H3z M3 12h5l2 3h4l2-3h5',
+    calendar: 'M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18',
+    chart: 'M3 3v18h18 M6 15l5-5 4 3 5-7',
+    star: 'm12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+    users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-4 M16 3a4 4 0 0 1 0 8',
+    badge: 'M3 5h18v14H3z M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M5.5 16a3.5 3.5 0 0 1 7 0 M14 9h4 M14 13h4',
+    grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+    settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2',
+    help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20 M9 8a3 3 0 1 1 4 3l-1 2 M12 17h.01',
+    bell: 'M18 8a6 6 0 0 0-12 0v6l-2 3h16l-2-3z M10 21h4',
+    menu: 'M3 6h18 M3 12h18 M3 18h18',
+    plus: 'M12 5v14 M5 12h14',
+    check: 'm4 12 5 5L20 6',
+    clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20 M12 6v6l4 2',
+    phone: 'M5 3h4l2 5-3 2a13 13 0 0 0 6 6l2-3 5 2v4c0 2-2 3-4 2C8 19 5 16 3 7c-1-2 0-4 2-4z',
+    pin: 'M12 22s8-8 8-13A8 8 0 0 0 4 9c0 5 8 13 8 13z M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+    out: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6'
   };
-  // What is on screen. d: portal_data for the chosen listing.
-  var S = {acct: null, npi: null, d: null, route: 'home', week: 0, tab: 'upcoming', q: '', pq: '', range: 30,
-           showCancelled: false, revFilter: 'all', shownFor: null, loading: false, shell: null};
+  // What is on screen. d: portal_data for the chosen listing. all: portal_data by NPI, for
+  // the account's other listings (Providers). cal: the calendar's day, month and display choices.
+  var S = {acct: null, npi: null, d: null, all: {}, route: 'home', sub: '', q: '', pq: '', newest: true, range: 30,
+           cal: null, showCancelled: false, revFilter: 'all', shownFor: null, loading: false, shell: null};
 
   // ---------------------------------------------------------------- small helpers
   // DOM builder; text always goes in as text, never as HTML.
@@ -124,18 +143,17 @@
     if (a.attendance) return a.attendance;
     return ends(a) < new Date() ? 'unmarked' : 'booked';
   }
-  var STATE_TEXT = {booked: 'Booked', completed: 'Completed', no_show: 'No-show', unmarked: 'Not marked', cancelled: 'Cancelled'};
+  var STATE_TEXT = {booked: 'Confirmed', completed: 'Completed', no_show: 'No-show', unmarked: 'Not marked', cancelled: 'Cancelled'};
   function stateBadge(a) {
     var s = state(a), t = STATE_TEXT[s];
     if (s === 'cancelled') t = a.cancelled_by === 'practice' ? 'Cancelled by office' : 'Cancelled by patient';
-    return h('span', {class: 'badge st-' + s, text: t});
+    return pill(t, {booked: 'blue', completed: 'green', no_show: 'red', unmarked: 'amber', cancelled: 'red'}[s]);
   }
   function appts() { return S.d.appointments; }
   function patientKey(a) { return (a.first_name + '|' + a.last_name + '|' + a.date_of_birth).toLowerCase(); }
 
   // ---------------------------------------------------------------- sign-in and loading
   function signIn(note) {
-    S.shell = null;
     var email = h('input', {id: 'demail', type: 'email', autocomplete: 'email', required: true});
     var msg = h('p', {class: 'muted', 'aria-live': 'polite'});
     var btn = h('button', {class: 'btn', type: 'submit', text: 'Email me a sign-in link'});
@@ -156,13 +174,13 @@
           h('p', {class: 'muted'}, ['Not claimed yet? ', h('a', {href: '/claim/', text: 'Claim your free listing'}), '.'])]);
     var perks = h('section', {class: 'perks', 'aria-labelledby': 'perksH'}, [h('h2', {id: 'perksH', text: 'Your practice, in one place'}),
       h('ul', {}, [['calendar', 'Calendar and appointments', 'See every booking, move or cancel it, and mark visits.'],
-                   ['availability', 'Online booking', 'Set your hours, visit reasons and time off. Patients book open times.'],
-                   ['profile', 'Your profile', 'Add a photo, the insurance you take, languages and services.'],
-                   ['reviews', 'Reviews', 'Patients rate their visit. Reply to them in public.'],
-                   ['insights', 'Insights', 'See how many people view your profile and call you.']].map(function (x) {
+                   ['clock', 'Online booking', 'Set your hours, visit reasons and time off. Patients book open times.'],
+                   ['badge', 'Your profile', 'Add a photo, the insurance you take, languages and services.'],
+                   ['star', 'Reviews', 'Patients rate their visit. Reply to them in public.'],
+                   ['chart', 'Insights', 'See how many people view your profile and call you.']].map(function (x) {
         return h('li', {}, [icon(x[0]), h('div', {}, [h('strong', {text: x[1]}), h('span', {text: x[2]})])]);
       }))]);
-    put(root, [h('div', {class: 'signin-wrap'}, [form, perks])]);
+    solo([h('div', {class: 'signin-wrap'}, [form, perks])]);
   }
 
   function load(msg) {
@@ -183,7 +201,7 @@
         S.loading = false;
         // A session the database no longer trusts (from before the email was proven): start over.
         if (/sign in again/i.test(e.message)) { S.note = 'For your safety, please sign in again.'; return sb.auth.signOut(); }
-        put(root, [bar(), err(e.message)]);
+        solo([bar(), err(e.message)]);
       });
     });
   }
@@ -193,10 +211,10 @@
     S.loading = true;
     return rpc('portal_data', {p_npi: S.npi}).then(function (d) {
       S.loading = false;
-      S.d = d;
+      S.d = S.all[S.npi] = d;
       store('dusa-npi', S.npi);
       render(msg, keepScroll);
-    }).catch(function (e) { S.loading = false; put(root, [bar(), err(e.message)]); });
+    }).catch(function (e) { S.loading = false; solo([bar(), err(e.message)]); });
   }
 
   function bar() {
@@ -207,7 +225,6 @@
   }
 
   function noListing(acct) {
-    S.shell = null;
     var kids = [bar(), h('h1', {text: 'Your DentistryUSA listing'})];
     acct.pending.forEach(function (c) {
       kids.push(h('div', {class: 'card'}, [h('p', {}, ['Your claim for ', h('a', {href: c.url, text: c.dentist}), ' in ' + c.city +
@@ -231,85 +248,182 @@
         h('p', {text: 'There is no approved listing for ' + acct.email + '. If you claimed your listing with another email, sign out and sign in with that one. If you work at a practice, ask the owner to add you to their team.'}),
         h('p', {}, [h('a', {class: 'btn', href: '/claim/', text: 'Claim your free listing'})])]));
     }
-    put(root, [h('div', {class: 'account-solo'}, kids)]);
+    solo([h('div', {class: 'account-solo'}, kids)]);
   }
 
   // ---------------------------------------------------------------- the portal frame
-  function routeFromHash() {
-    var r = location.hash.replace(/^#\/?/, '');
-    return ROUTES.some(function (x) { return x[0] === r; }) ? r : null;
+  // The address is #page or #page/part (#inbox/new, #calendar/week, #settings/users).
+  function parseHash() {
+    var p = location.hash.replace(/^#\/?/, '').split('/');
+    if (MOVED[p[0]]) p = MOVED[p[0]].split('/');
+    return TITLES[p[0]] ? {route: p[0], sub: p[1] || ''} : null;
   }
+  function href(route, sub) { return '#' + route + (sub ? '/' + sub : ''); }
+  // Sign-in and "no listing yet" use the site's own header and footer; the portal hides them.
+  function leaveApp() { S.shell = null; document.documentElement.classList.remove('dpt-app'); }
+  function solo(kids) { leaveApp(); put(root, [h('div', {class: 'wrap xwide page'}, kids)]); }
 
   function render(msg, keepScroll) {
     if (!S.shell) buildShell();
+    var at = parseHash() || {route: S.route || 'home', sub: S.sub || ''};
+    S.route = at.route; S.sub = at.sub;
     fillSide();
-    S.route = routeFromHash() || S.route || 'home';
-    Array.prototype.forEach.call(S.shell.nav.querySelectorAll('a'), function (a) {
-      if (a.getAttribute('data-r') === S.route) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    });
-    var view = VIEWS[S.route]();
-    var note = msg ? h('p', {class: 'ok', role: 'status', tabindex: '-1', text: msg}) : null;
+    S.shell.title.textContent = TITLES[S.route];
+    document.title = TITLES[S.route] + ' | Dentist Portal | DentistryUSA';
     var y = window.scrollY;
-    put(S.shell.main, [note].concat(view));
+    put(S.shell.main, VIEWS[S.route]());
     if (keepScroll) window.scrollTo(0, y);
-    else if (note) note.focus();
-    return note;
+    if (msg) toast(msg);
   }
+  // Redraw the page and put the keyboard back on the control that was used.
+  function again(id) { render(null, true); var n = document.getElementById(id); if (n) n.focus(); }
 
   function buildShell() {
-    var nav = h('nav', {class: 'pnav', 'aria-label': 'Portal'}, ROUTES.map(function (r) {
-      return h('a', {href: '#' + r[0], 'data-r': r[0]}, [icon(r[0]), h('span', {text: r[1]}), h('span', {class: 'pcount', hidden: true})]);
-    }));
-    var who = h('div', {class: 'pwho'});
-    var foot = h('div', {class: 'pside-foot'});
-    var main = h('div', {class: 'pmain', id: 'pmain'});
-    var side = h('aside', {class: 'pside'}, [who, nav, foot]);
-    put(root, [h('div', {class: 'portal'}, [side, main])]);
-    S.shell = {who: who, nav: nav, foot: foot, main: main};
+    var nav = h('nav', {class: 'nav', 'aria-label': 'Portal'});
+    var side = h('aside', {class: 'sidebar', id: 'pside'});
+    var menu = h('button', {type: 'button', class: 'pb icon mobile-menu', 'aria-label': 'Menu', 'aria-controls': 'pside', 'aria-expanded': 'false', on: {click: function () {
+      menu.setAttribute('aria-expanded', String(side.classList.toggle('open')));
+    }}}, [icon('menu')]);
+    function closeMenu() { side.classList.remove('open'); menu.setAttribute('aria-expanded', 'false'); }
+    NAV.forEach(function (g) {
+      nav.appendChild(h('div', {class: 'nav-label', text: g[0]}));
+      g[1].forEach(function (r) {
+        nav.appendChild(h('a', {href: href(r[0]), 'data-r': r[0], on: {click: closeMenu}}, [icon(r[2]), h('span', {text: r[1]}), h('span', {class: 'count', hidden: true})]));
+      });
+    });
+    var practice = h('div', {class: 'practice-box'}), foot = h('div', {class: 'sidefoot'});
+    put(side, [h('a', {class: 'brand', href: href('home'), on: {click: closeMenu}}, [h('img', {src: '/img/logo.webp', alt: 'DentistryUSA', width: '186', height: '53'}), h('small', {text: 'Dentist portal'})]),
+      practice, nav, foot]);
+    var title = h('b', {});
+    var bell = h('button', {type: 'button', class: 'pb icon', on: {click: notifications}});
+    var pub = h('a', {class: 'pb location-top', target: '_blank', rel: 'noopener'}, [icon('out'), 'View public profile']);
+    var main = h('div', {class: 'main', id: 'pmain'});
+    put(root, [h('div', {class: 'shell'}, [side, h('div', {class: 'workspace'}, [
+      h('div', {class: 'ptop'}, [h('div', {class: 'crumb'}, [menu, h('span', {text: 'Dentist portal'}), h('span', {'aria-hidden': 'true', text: '›'}), title]),
+        h('div', {class: 'top-actions'}, [pub, bell, h('a', {class: 'pb icon', href: href('help'), 'aria-label': 'Help and support'}, [icon('help')])])]),
+      main,
+      h('div', {class: 'pfoot'}, [h('span', {text: '© ' + new Date().getFullYear() + ' DentistryUSA · Dentist workspace'}),
+        h('span', {}, ['Questions? ', h('a', {class: 'plink', href: 'mailto:' + SUPPORT, text: SUPPORT})])])])])]);
+    document.documentElement.classList.add('dpt-app');
+    S.shell = {practice: practice, nav: nav, foot: foot, main: main, title: title, bell: bell, pub: pub};
+  }
+
+  function isNew(a) { return a.status === 'booked' && new Date(a.starts_at) > new Date() && new Date(a.created_at) > new Date(Date.now() - 7 * 864e5); }
+  function needsMark(a) { return state(a) === 'unmarked' && new Date(a.starts_at) > new Date(Date.now() - 14 * 864e5); }
+  // What is waiting on the office: new bookings, past visits to mark, reviews to answer.
+  function attention() {
+    var d = S.d, out = [];
+    var fresh = appts().filter(isNew).length, unmarked = appts().filter(needsMark).length;
+    var noReply = d.reviews.filter(function (r) { return !r.reply && !r.hidden; }).length;
+    if (fresh) out.push({n: fresh, tone: 'amber', title: 'New bookings', text: 'Booked in the last 7 days', route: 'inbox', sub: 'new'});
+    if (unmarked) out.push({n: unmarked, tone: 'blue', title: 'Visits to mark', text: 'Mark past visits completed or no-show', route: 'inbox', sub: 'past'});
+    if (noReply) out.push({n: noReply, tone: 'blue', title: 'Reviews to answer', text: 'Your reply shows in public', route: 'reviews', sub: '', pre: function () { S.revFilter = 'reply'; }});
+    if (!d.settings.booking_enabled) out.push({n: 0, tone: 'red', title: 'Online booking is off', text: 'Patients cannot book you on DentistryUSA yet', route: 'settings', sub: 'booking'});
+    return out;
+  }
+  function todoRows(items) {
+    return items.map(function (x) {
+      return h('div', {class: 'listrow'}, [pill(x.n ? String(x.n) : '!', x.tone),
+        h('div', {class: 'grow'}, [h('b', {text: x.title}), h('small', {text: x.text})]),
+        h('a', {class: 'plink', href: href(x.route, x.sub), 'aria-label': x.title + ': review', text: 'Review →', on: {click: function () { if (x.pre) x.pre(); closeDialog(); }}})]);
+    });
   }
 
   function fillSide() {
-    var d = S.d, prof = d.profile || {}, list = S.acct.listings;
-    var kids = [h('div', {class: 'pwho-row'}, [avatar(prof.photo_path, d.dentist, 'md'),
-      h('div', {}, [h('strong', {text: d.dentist + (d.credential ? ', ' + d.credential : '')}),
-                    h('span', {text: d.specialty + ' · ' + d.city + ', FL'})])])];
+    var d = S.d, prof = d.profile || {}, list = S.acct.listings, owner = d.role === 'owner';
+    var label = (prof.practice_name || '').trim() || d.dentist;
+    var kids = [h('div', {class: 'practice'}, [h('div', {class: 'mark', 'aria-hidden': 'true', text: initials(label)}),
+      h('div', {}, [h('b', {text: label}), h('small', {text: (list.length > 1 ? list.length + ' listings' : d.city + ', FL') + ' · ' + (owner ? 'Owner' : 'Team')})])])];
     if (list.length > 1) {
       var sel = h('select', {id: 'plisting', 'aria-label': 'Listing'}, list.map(function (l) {
         return h('option', {value: l.npi, text: l.dentist + ' (' + l.city + ')'});
       }));
       sel.value = S.npi;
-      sel.addEventListener('change', function () { S.npi = sel.value; S.week = 0; loadData(); });
-      kids.push(h('p', {class: 'pswitch'}, [h('label', {for: 'plisting', text: 'Listing'}), sel]));
+      sel.addEventListener('change', function () { S.npi = sel.value; S.cal = null; loadData(); });
+      kids.push(sel);
     }
-    put(S.shell.who, kids);
-    put(S.shell.foot, [h('a', {href: d.url, target: '_blank', rel: 'noopener'}, [icon('out'), 'View your public profile']),
-      h('p', {class: 'muted'}, [S.acct.email, h('br'), signOutBtn()])]);
-    // counts beside the menu: unmarked past visits and reviews to reply to
-    var counts = {appointments: appts().filter(function (a) { return state(a) === 'unmarked' && new Date(a.starts_at) > new Date(Date.now() - 14 * 864e5); }).length,
-                  reviews: d.reviews.filter(function (r) { return !r.reply && !r.hidden; }).length};
+    put(S.shell.practice, kids);
+    S.shell.pub.href = d.url;
+    put(S.shell.foot, [avatar(prof.photo_path, d.dentist), h('div', {class: 'grow'}, [h('b', {text: d.dentist}), h('small', {text: S.acct.email})]),
+      h('button', {type: 'button', class: 'pb icon sm', 'aria-label': 'Account menu', text: '⌄', on: {click: accountMenu}})]);
+    var todo = attention(), n = todo.reduce(function (s, x) { return s + x.n; }, 0), counts = {};
+    todo.forEach(function (x) { counts[x.route] = (counts[x.route] || 0) + x.n; });
+    put(S.shell.bell, [icon('bell'), n ? h('span', {class: 'num', text: String(n)}) : null]);
+    S.shell.bell.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' to review' : ''));
     Array.prototype.forEach.call(S.shell.nav.querySelectorAll('a'), function (a) {
-      var n = counts[a.getAttribute('data-r')] || 0, c = a.querySelector('.pcount');
-      c.hidden = !n;
-      c.textContent = n;
-      c.setAttribute('aria-label', n + ' to do');
+      var r = a.getAttribute('data-r'), c = a.querySelector('.count'), k = r === 'settings' ? 0 : counts[r] || 0;
+      if (r === S.route) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      c.hidden = !k;
+      c.textContent = k;
+      c.setAttribute('aria-label', k + ' to review');
     });
   }
-
-  function head(title, sub, extra) {
-    return h('div', {class: 'phead2'}, [h('div', {}, [h('h1', {tabindex: '-1', text: title}), sub ? h('p', {class: 'muted', text: sub}) : null]), extra || null]);
+  function notifications() {
+    var todo = attention();
+    openDialog('Notifications', todo.length ? todoRows(todo) : [h('p', {class: 'muted', text: 'You are all caught up.'})], 'drawer');
+  }
+  function accountMenu() {
+    var d = S.d;
+    openDialog('Practice account', [
+      h('div', {class: 'row nowrap'}, [avatar((d.profile || {}).photo_path, d.dentist, 'lg'), h('div', {class: 'grow'}, [h('b', {text: d.dentist}), h('br'), h('small', {text: S.acct.email})])]),
+      h('p', {class: 'muted', text: d.role === 'owner' ? 'You own this listing.' : 'You are on this listing’s team.'}),
+      h('div', {class: 'stack'}, [lb(href('settings', 'users'), 'Users & permissions'), lb(href('settings', 'account'), 'Account'),
+        h('a', {class: 'pb', href: d.url, target: '_blank', rel: 'noopener', text: 'View public profile'})]),
+      h('p', {}, [signOutBtn()])], 'drawer');
   }
 
-  // ---------------------------------------------------------------- dialog
+  // ---------------------------------------------------------------- parts of a page
+  function head(title, sub, actions) {
+    return h('div', {class: 'page-head'}, [h('div', {}, [h('div', {class: 'eyebrow', text: 'Practice workspace'}), h('h1', {tabindex: '-1', text: title}), sub ? h('p', {text: sub}) : null]),
+      actions && actions.length ? h('div', {class: 'actions'}, actions) : null]);
+  }
+  function card(title, body, act, cls) {
+    return h('section', {class: 'card' + (cls ? ' ' + cls : '')}, [h('div', {class: 'cardhead'}, [h('h2', {text: title}), act || null])].concat(body));
+  }
+  function kcard(label, value, sub, ic) {
+    return h('div', {class: 'card kcard'}, [h('span', {class: 'symbol'}, [icon(ic)]), h('div', {class: 'metric-label', text: label}),
+      h('div', {class: 'metric', text: String(value)}), h('div', {class: 'ksub', text: sub})]);
+  }
+  function pill(text, tone) { return h('span', {class: 'pill' + (tone ? ' ' + tone : ''), text: text}); }
+  function lb(to, kids, cls) { return h('a', {class: cls || 'pb', href: to}, typeof kids === 'string' ? [kids] : kids); }
+  function table(heads, rows) {
+    return h('div', {class: 'tablewrap'}, [h('table', {class: 'dtable'}, [
+      h('thead', {}, [h('tr', {}, heads.map(function (t) { return h('th', {scope: 'col'}, [t || h('span', {class: 'sr', text: 'Open'})]); }))]), h('tbody', {}, rows)])]);
+  }
+  function empty(title, text, ic) { return h('div', {class: 'pempty'}, [icon(ic || 'inbox'), h('h3', {text: title}), h('p', {text: text})]); }
+  function divider() { return h('div', {class: 'divider'}); }
+  function statline(label, value) { return h('div', {class: 'statline'}, [h('span', {text: label}), h('b', {text: String(value)})]); }
+  function fieldEl(label, input, full, hint) { return h('label', {class: 'field' + (full ? ' full' : '')}, [label, input, hint || null]); }
+  function switchEl(on, label, change) {
+    var box = h('input', {type: 'checkbox', checked: on, 'aria-label': label});
+    box.addEventListener('change', function () { change(box.checked, box); });
+    return h('label', {class: 'switch'}, [box, h('span', {})]);
+  }
+  function setRow(title, text, control) {
+    return h('div', {class: 'settings-row'}, [h('div', {}, [h('h3', {text: title}), text ? h('p', {text: text}) : null]), control]);
+  }
+  var toastT = null;
+  function toast(text) {
+    var old = document.querySelector('.ptoast');
+    if (old) old.remove();
+    var n = h('div', {class: 'ptoast', role: 'status', text: text});
+    (dlg && dlg.open ? dlg : root).appendChild(n);   // an open dialog is drawn over the rest of the page
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { n.remove(); }, Math.min(9000, 3200 + text.length * 40));
+  }
+
+  // ---------------------------------------------------------------- dialog and drawer
   var dlg = null, dlgOpener = null;
-  function openDialog(title, body, wide) {
-    if (!dlg) {
-      dlg = h('dialog', {class: 'pdlg', 'aria-labelledby': 'pdlgH'});
+  // kind: 'drawer' slides in from the right (an appointment, notifications); true is a wide dialog.
+  function openDialog(title, body, kind) {
+    if (!dlg || !root.contains(dlg)) {
+      dlg = h('dialog', {'aria-labelledby': 'pdlgH'});
       dlg.addEventListener('close', function () { if (dlgOpener && document.contains(dlgOpener)) dlgOpener.focus(); });
       dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
-      document.body.appendChild(dlg);
+      root.appendChild(dlg);
     }
-    dlgOpener = document.activeElement;
-    dlg.className = 'pdlg' + (wide ? ' wide' : '');
+    if (!dlg.open) dlgOpener = document.activeElement;
+    dlg.className = 'pdlg' + (kind === 'drawer' ? ' drawer' : kind ? ' wide' : '');
     put(dlg, [h('div', {class: 'pdlg-head'}, [h('h2', {id: 'pdlgH', text: title}),
       h('button', {type: 'button', class: 'x', 'aria-label': 'Close', text: '×', on: {click: function () { dlg.close(); }}})]),
       h('div', {class: 'pdlg-body'}, body)]);
@@ -319,132 +433,89 @@
   function closeDialog() { if (dlg && dlg.open) dlg.close(); }
 
   // ---------------------------------------------------------------- Home
+  function monthOf(iso) { return dayKey(new Date(iso)).slice(0, 7); }
+  function prevMonth(m) { return addDays(m + '-01', -1).slice(0, 7); }
+  function isNewPatient(a) { return a.patient_type === 'new'; }
   function viewHome() {
     var d = S.d, now = new Date(), t = today(), list = appts();
     var hour = Math.floor(minOfDay(now) / 60);
     var hello = (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening') + ', ' + d.dentist;
+    var m = t.slice(0, 7), cur = list.filter(function (a) { return monthOf(a.created_at) === m; });
+    var before = list.filter(function (a) { return monthOf(a.created_at) === prevMonth(m); }).length;
+    var newN = cur.filter(isNewPatient).length;
+    var diff = before ? Math.round((cur.length - before) / before * 100) : null;
+    var shown = d.reviews.filter(function (r) { return !r.hidden; });
+    var avg = shown.length ? shown.reduce(function (s, r) { return s + r.rating; }, 0) / shown.length : 0;
+    var todo = attention(), waiting = todo.reduce(function (s, x) { return s + x.n; }, 0);
     var live = list.filter(function (a) { return a.status === 'booked'; });
     var todays = live.filter(function (a) { return dayKey(new Date(a.starts_at)) === t; });
-    var week = live.filter(function (a) { var s = new Date(a.starts_at); return s > now && s < new Date(now.getTime() + 7 * 864e5); });
-    var fresh = list.filter(function (a) { return new Date(a.created_at) > new Date(now.getTime() - 7 * 864e5); });
-    var views = statSum('view', addDays(t, -29), t);
-    var out = [head(hello, longDate(now.toISOString()))];
-    if (!d.settings.booking_enabled) {
-      out.push(h('div', {class: 'callout'}, [h('p', {}, [h('strong', {text: 'Online booking is off. '}),
-        'Patients cannot book you on DentistryUSA yet. Set your hours and turn it on.']), h('a', {class: 'btn', href: '#availability', text: 'Set up online booking'})]));
-    }
-    out.push(h('ul', {class: 'kpis'}, [kpi('Today', todays.length, plural(todays.length, 'appointment')),
-      kpi('Next 7 days', week.length, plural(week.length, 'appointment')),
-      kpi('New bookings', fresh.length, 'in the last 7 days'),
-      kpi('Profile views', views, 'in the last 30 days')]));
     var next = live.filter(function (a) { return new Date(a.starts_at) > now; })[0];
-    var sched = h('section', {class: 'card'}, [h('h2', {text: 'Today’s schedule'}),
-      todays.length ? apptList(todays, false) : h('p', {class: 'muted', text: 'No appointments today.' + (next ? ' Next: ' + name(next) + ', ' + whenText(next.starts_at) + '.' : '')}),
-      h('p', {class: 'after'}, [h('a', {href: '#calendar', text: 'Open the calendar'})])]);
-    out.push(h('div', {class: 'home-grid'}, [sched, todo()]));
-    return out;
-  }
-  function kpi(label, n, sub) {
-    return h('li', {class: 'kpi'}, [h('span', {class: 'kpi-l', text: label}), h('strong', {text: String(n)}), h('span', {class: 'kpi-s', text: sub})]);
+    var cl = checklist(), done = cl.filter(function (x) { return x[0]; }).length, pct = Math.round(done / cl.length * 100);
+    return [
+      head(hello, longDate(now.toISOString()) + ' · Here is what needs your attention today.',
+        [lb(href('calendar'), 'View calendar'), lb(href('inbox'), [icon('inbox'), 'Open inbox'], 'pb primary')]),
+      h('div', {class: 'grid kgrid'}, [
+        kcard('Bookings this month', cur.length, diff === null ? 'None the month before' : (diff >= 0 ? '↑ ' : '↓ ') + Math.abs(diff) + '% vs. last month', 'calendar'),
+        kcard('New patients', newN, cur.length ? Math.round(newN / cur.length * 100) + '% of this month’s bookings' : 'No bookings yet this month', 'users'),
+        kcard('Needs attention', waiting, waiting ? 'Bookings, visits and reviews' : 'Nothing waiting on you', 'inbox'),
+        kcard('Patient rating', shown.length ? avg.toFixed(1) : '–', shown.length ? plural(shown.length, 'review') : 'No reviews yet', 'star')]),
+      h('div', {class: 'grid two'}, [
+        card('Booking readiness', [
+          h('div', {class: 'row between end'}, [h('div', {}, [h('div', {class: 'bignum'}, [done + ' ', h('span', {text: 'of ' + cl.length})]),
+            h('p', {class: 'muted', text: 'Steps done to be found and booked online'})]), pill(pct + '% ready', pct === 100 ? 'green' : 'amber')]),
+          h('div', {class: 'bar', role: 'progressbar', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Booking readiness'},
+            [h('span', {class: 'done', style: 'width:' + pct + '%'}), h('span', {class: 'wait', style: 'width:' + (100 - pct) + '%'})]),
+          h('div', {class: 'plegend'}, cl.map(function (x) {
+            return h('div', {class: 'row between'}, [h('span', {}, [h('i', {class: 'dot ' + (x[0] ? 'done' : 'wait'), 'aria-hidden': 'true'}), x[1]]),
+              x[0] ? h('b', {text: 'Done'}) : h('a', {class: 'plink', href: x[2], 'aria-label': x[1], text: 'Do this →'})]);
+          }))], lb(href('providers', 'profile'), 'Edit profile', 'pb sm')),
+        card('Action center', todo.length ? todoRows(todo) : [h('p', {class: 'muted', text: 'Nothing is waiting on you.'})])]),
+      h('div', {class: 'grid two sectiongap'}, [
+        card('Booking performance', [monthChart()], lb(href('performance'), 'View report', 'pb sm')),
+        card('Today’s schedule', [todays.length ? apptList(todays, false)
+          : h('p', {class: 'muted', text: 'No appointments today.' + (next ? ' Next: ' + name(next) + ', ' + whenText(next.starts_at) + '.' : '')})],
+          lb(href('calendar'), 'Full schedule', 'pb sm'))])];
   }
   function checklist() {
     var d = S.d, p = d.profile || {};
-    return [[!!p.photo_path, 'Add a photo', '#profile'], [!!(p.about || '').trim(), 'Write a short About', '#profile'],
-            [(p.insurances || []).length > 0, 'List the insurance you take', '#profile'],
-            [(p.languages || []).length > 0, 'Add the languages you speak', '#profile'],
-            [(p.services || []).length > 0, 'List your services', '#profile'],
-            [d.hours.length > 0, 'Set your opening hours', '#availability'],
-            [d.settings.booking_enabled, 'Turn on online booking', '#availability']];
+    return [[!!p.photo_path, 'Add a photo', href('providers', 'profile')], [!!(p.about || '').trim(), 'Write a short About', href('settings')],
+            [(p.insurances || []).length > 0, 'List the insurance you take', href('settings', 'insurance')],
+            [(p.languages || []).length > 0, 'Add the languages you speak', href('providers', 'profile')],
+            [(p.services || []).length > 0, 'List your services', href('providers', 'profile')],
+            [d.hours.length > 0, 'Set your opening hours', href('settings', 'availability')],
+            [d.settings.booking_enabled, 'Turn on online booking', href('settings', 'booking')]];
   }
-  function todo() {
-    var d = S.d, items = [];
-    var unmarked = appts().filter(function (a) { return state(a) === 'unmarked' && new Date(a.starts_at) > new Date(Date.now() - 14 * 864e5); });
-    var noReply = d.reviews.filter(function (r) { return !r.reply && !r.hidden; });
-    if (unmarked.length) items.push(h('li', {}, [h('a', {href: '#appointments', on: {click: function () { S.tab = 'past'; }}, text: 'Mark ' + plural(unmarked.length, 'past visit') + ' as completed or no-show'})]));
-    if (noReply.length) items.push(h('li', {}, [h('a', {href: '#reviews', on: {click: function () { S.revFilter = 'reply'; }}, text: 'Reply to ' + plural(noReply.length, 'review')})]));
-    var cl = checklist(), done = cl.filter(function (x) { return x[0]; }).length, pct = Math.round(done / cl.length * 100);
-    return h('section', {class: 'card'}, [h('h2', {text: 'To do'}),
-      items.length ? h('ul', {class: 'todo'}, items) : h('p', {class: 'muted', text: 'Nothing waiting on you.'}),
-      h('h3', {text: 'Your profile is ' + pct + '% complete'}),
-      h('div', {class: 'meter', role: 'progressbar', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Profile complete'},
-        [h('span', {style: 'width:' + pct + '%'})]),
-      h('ul', {class: 'checks'}, cl.map(function (x) {
-        return h('li', {class: x[0] ? 'yes' : 'no'}, [h('span', {class: 'sr', text: x[0] ? 'Done: ' : 'To do: '}),
-          x[0] ? x[1] : h('a', {href: x[2], text: x[1]})]);
-      }))]);
+  // Bookings made in each of the last seven months, new and existing patients side by side.
+  function monthChart() {
+    var months = [], m = today().slice(0, 7), i;
+    for (i = 0; i < 7; i++) { months.unshift(m); m = prevMonth(m); }
+    var rows = months.map(function (k) {
+      var l = appts().filter(function (a) { return monthOf(a.created_at) === k; }), n = l.filter(isNewPatient).length;
+      return [k + '-01', n, l.length - n];
+    });
+    var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r[1], r[2], 1); }));
+    return h('div', {}, [
+      h('div', {class: 'mchart', role: 'img', 'aria-label': 'Bookings made per month. ' + rows.map(function (r) { return keyText(r[0], {month: 'long'}) + ': ' + (r[1] + r[2]); }).join(', ')},
+        rows.map(function (r) {
+          return h('div', {class: 'chartcol', title: keyText(r[0], {month: 'long', year: 'numeric'}) + ': ' + r[1] + ' new, ' + r[2] + ' existing'}, [
+            h('div', {class: 'bars'}, [h('i', {style: 'height:' + r[1] / max * 100 + '%'}), h('i', {style: 'height:' + r[2] / max * 100 + '%'})]),
+            h('small', {text: keyText(r[0], {month: 'short'})})]);
+        })),
+      h('div', {class: 'chartkey'}, [h('span', {}, [h('i', {class: 'dot new', 'aria-hidden': 'true'}), 'New patients']), h('span', {}, [h('i', {class: 'dot old', 'aria-hidden': 'true'}), 'Existing patients'])])]);
   }
 
   // A list of appointments; each opens its details.
   function apptList(list, withDate) {
-    return h('ul', {class: 'alist'}, list.map(function (a) {
-      return h('li', {}, [h('button', {type: 'button', class: 'arow st-' + state(a), on: {click: function () { apptDialog(a.id); }}}, [
-        h('span', {class: 'atime'}, [withDate ? h('b', {text: keyText(dayKey(new Date(a.starts_at)))}) : null, timeText(a.starts_at)]),
-        h('span', {class: 'awho'}, [h('strong', {text: name(a)}), h('span', {text: a.reason + ' · ' + (a.patient_type === 'new' ? 'New patient' : 'Returning')})]),
-        stateBadge(a)])]);
+    return h('div', {class: 'apptlist'}, list.map(function (a) {
+      return h('button', {type: 'button', class: 'listrow', on: {click: function () { apptDialog(a.id); }}}, [
+        h('b', {class: 'when'}, [withDate ? h('small', {text: keyText(dayKey(new Date(a.starts_at)))}) : null, timeText(a.starts_at)]),
+        h('span', {class: 'pav sm', 'aria-hidden': 'true', text: initials(name(a))}),
+        h('span', {class: 'grow'}, [h('b', {text: name(a)}), h('small', {text: a.reason + ' · ' + (isNewPatient(a) ? 'New patient' : 'Existing patient')})]),
+        stateBadge(a)]);
     }));
   }
 
   // ---------------------------------------------------------------- Calendar
-  function viewCalendar() {
-    var t = today(), base = addDays(t, S.week * 7), monday = addDays(base, -((weekday(base) + 6) % 7));
-    var days = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return addDays(monday, i); });
-    var list = appts().filter(function (a) {
-      var k = dayKey(new Date(a.starts_at));
-      return k >= days[0] && k <= days[6] && (S.showCancelled || a.status !== 'cancelled');
-    });
-    var hours = S.d.hours, from = 8 * 60, to = 18 * 60;
-    hours.forEach(function (x) { from = Math.min(from, toMin(x.start)); to = Math.max(to, toMin(x.end)); });
-    list.forEach(function (a) { var m = minOfDay(new Date(a.starts_at)); from = Math.min(from, m); to = Math.max(to, m + a.minutes); });
-    from = Math.floor(from / 60) * 60; to = Math.min(24 * 60, Math.ceil(to / 60) * 60);
-    var PX = 56 / 60;   // pixels per minute
-    var label = keyText(days[0], {month: 'short', day: 'numeric'}) + ' – ' + keyText(days[6], {month: 'short', day: 'numeric', year: 'numeric'});
-    var cancelled = h('input', {type: 'checkbox', id: 'calcx', checked: S.showCancelled, on: {change: function (e) { S.showCancelled = e.target.checked; render(null, true); }}});
-    var tools = h('div', {class: 'caltools'}, [
-      h('button', {type: 'button', class: 'wk', 'aria-label': 'Previous week', text: '‹', on: {click: function () { S.week--; render(null, true); }}}),
-      h('button', {type: 'button', class: 'btn ghost sm', text: 'This week', disabled: S.week === 0, on: {click: function () { S.week = 0; render(null, true); }}}),
-      h('button', {type: 'button', class: 'wk', 'aria-label': 'Next week', text: '›', on: {click: function () { S.week++; render(null, true); }}}),
-      h('strong', {class: 'calweek', 'aria-live': 'polite', text: label}),
-      h('label', {class: 'opt', for: 'calcx'}, [cancelled, ' Show cancelled']),
-      h('button', {type: 'button', class: 'btn sm', text: 'Add time off', on: {click: timeOffDialog}})]);
-
-    // grid: hour labels, then one column per day
-    var gutter = h('div', {class: 'cal-gutter', 'aria-hidden': 'true'});
-    for (var m = from; m < to; m += 60) gutter.appendChild(h('span', {style: 'height:' + 60 * PX + 'px', text: minText(m)}));
-    var cols = days.map(function (k) {
-      var col = h('div', {class: 'cal-col' + (k === t ? ' today' : ''), style: 'height:' + (to - from) * PX + 'px'});
-      hours.filter(function (x) { return x.weekday === weekday(k); }).forEach(function (x) {
-        col.appendChild(h('span', {class: 'cal-open', style: 'top:' + (toMin(x.start) - from) * PX + 'px;height:' + (toMin(x.end) - toMin(x.start)) * PX + 'px'}));
-      });
-      offOn(k).forEach(function (o) {
-        var a = Math.max(o.from, from), b = Math.min(o.to, to);
-        if (b > a) col.appendChild(h('span', {class: 'cal-off', style: 'top:' + (a - from) * PX + 'px;height:' + (b - a) * PX + 'px'}, [h('span', {text: o.label || 'Time off'})]));
-      });
-      list.filter(function (a) { return dayKey(new Date(a.starts_at)) === k; }).forEach(function (a) {
-        var top = (minOfDay(new Date(a.starts_at)) - from) * PX;
-        col.appendChild(h('button', {type: 'button', class: 'cal-appt st-' + state(a), style: 'top:' + top + 'px;height:' + Math.max(22, a.minutes * PX - 2) + 'px',
-          'aria-label': name(a) + ', ' + keyText(k, {weekday: 'long', month: 'long', day: 'numeric'}) + ' at ' + timeText(a.starts_at) + ', ' + STATE_TEXT[state(a)],
-          on: {click: function () { apptDialog(a.id); }}}, [h('b', {text: timeText(a.starts_at)}), ' ' + name(a)]));
-      });
-      return col;
-    });
-    var headRow = h('div', {class: 'cal-head'}, [h('span', {})].concat(days.map(function (k) {
-      return h('span', {class: k === t ? 'today' : null}, [h('b', {text: keyText(k, {weekday: 'short'})}), keyText(k, {month: 'short', day: 'numeric'})]);
-    })));
-    var grid = h('div', {class: 'cal-grid'}, [headRow, h('div', {class: 'cal-body'}, [gutter].concat(cols))]);
-
-    // phones: the same week as a list
-    var agenda = h('div', {class: 'cal-agenda'}, days.map(function (k) {
-      var dayList = list.filter(function (a) { return dayKey(new Date(a.starts_at)) === k; });
-      var offs = offOn(k);
-      return h('section', {class: 'agday' + (k === t ? ' today' : '')}, [h('h2', {text: keyText(k, {weekday: 'long', month: 'short', day: 'numeric'})}),
-        offs.length ? h('p', {class: 'muted', text: offs.map(function (o) { return (o.label || 'Time off') + (o.from === 0 && o.to === 1440 ? ' (all day)' : ' ' + minText(o.from) + '–' + minText(o.to)); }).join(' · ')}) : null,
-        dayList.length ? apptList(dayList, false) : h('p', {class: 'muted', text: 'No appointments.'})]);
-    }));
-    return [head('Calendar', 'Times are in ' + (TZ_NAME[tz()] || tz()) + '. Shaded hours are your opening hours.'), tools,
-            h('div', {class: 'legend', 'aria-hidden': 'true'}, ['booked', 'completed', 'no_show', 'unmarked'].map(function (s) {
-              return h('span', {class: 'lg st-' + s, text: STATE_TEXT[s]}); }).concat([h('span', {class: 'lg off', text: 'Time off'})])),
-            grid, agenda];
-  }
   function toMin(hhmm) { var p = hhmm.split(':'); return +p[0] * 60 + (+p[1]); }
   // Time off on one day, as minutes from midnight.
   function offOn(k) {
@@ -454,9 +525,133 @@
       var em = minOfDay(new Date(o.ends_at));
       if (em === 0) { ek = addDays(ek, -1); em = 1440; }
       if (k < sk || k > ek) return;
-      out.push({from: k === sk ? minOfDay(new Date(o.starts_at)) : 0, to: k === ek ? em : 1440, label: o.label});
+      out.push({from: k === sk ? minOfDay(new Date(o.starts_at)) : 0, to: k === ek ? em : 1440, label: o.label, off: o});
     });
     return out;
+  }
+  // How each kind of appointment is drawn on the calendar.
+  var EVENT = {booked: 'appointment', completed: 'completed', unmarked: 'requested', no_show: 'noshow', cancelled: 'cancelled'};
+  function viewCalendar() {
+    var t = today(), d = S.d;
+    if (!S.cal) S.cal = {date: t, month: t.slice(0, 7), appts: true, open: true, off: true, q: ''};
+    var c = S.cal, week = S.sub === 'week';
+    var monday = addDays(c.date, -((weekday(c.date) + 6) % 7));
+    var days = week ? [0, 1, 2, 3, 4, 5, 6].map(function (i) { return addDays(monday, i); }) : [c.date];
+    function show(k, id) { c.date = k; c.month = k.slice(0, 7); again(id); }
+    function check(label, key, obj) {
+      var id = 'calshow-' + key, box = h('input', {type: 'checkbox', id: id, checked: obj[key]});
+      box.addEventListener('change', function () { obj[key] = box.checked; again(id); });
+      return h('label', {class: 'checkrow'}, [box, label]);
+    }
+
+    // the month beside the calendar: pick a day
+    var first = c.month + '-01', start = addDays(first, -weekday(first)), busy = {};
+    appts().forEach(function (a) { if (a.status === 'booked') busy[dayKey(new Date(a.starts_at))] = 1; });
+    var cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (x) { return h('small', {'aria-hidden': 'true', text: x}); });
+    for (var i = 0; i < 42; i++) (function (k) {
+      cells.push(h('button', {type: 'button', id: 'md-' + k, 'aria-pressed': String(k === c.date),
+        class: (k === c.date ? 'selected ' : '') + (k.slice(0, 7) !== c.month ? 'off ' : '') + (k === t ? 'today ' : '') + (busy[k] ? 'has' : ''),
+        'aria-label': keyText(k, {weekday: 'long', month: 'long', day: 'numeric'}) + (busy[k] ? ', has appointments' : ''), text: String(+k.slice(8)),
+        on: {click: function () { show(k, 'md-' + k); }}}));
+    })(addDays(start, i));
+    function month(n, id) { c.month = n < 0 ? prevMonth(c.month) : addDays(c.month + '-28', 7).slice(0, 7); again(id); }
+    var aside = h('aside', {class: 'card calaside'}, [
+      h('div', {class: 'row between nowrap'}, [
+        h('button', {type: 'button', class: 'pb sm', id: 'calMprev', 'aria-label': 'Previous month', text: '‹', on: {click: function () { month(-1, 'calMprev'); }}}),
+        h('b', {'aria-live': 'polite', text: keyText(first, {month: 'long', year: 'numeric'})}),
+        h('button', {type: 'button', class: 'pb sm', id: 'calMnext', 'aria-label': 'Next month', text: '›', on: {click: function () { month(1, 'calMnext'); }}})]),
+      h('div', {class: 'minical'}, cells), divider(),
+      h('h3', {text: 'Time zone'}), h('p', {class: 'muted small', text: TZ_NAME[tz()] || tz()}), divider(),
+      h('h3', {text: 'Display on calendar'}), check('Appointments', 'appts', c), check('Opening hours', 'open', c), check('Time off', 'off', c),
+      check('Cancelled appointments', 'showCancelled', S), divider(),
+      h('h3', {text: 'Provider'}), h('p', {class: 'muted small', text: d.dentist + (d.credential ? ', ' + d.credential : '')})]);
+
+    // the grid: a column of times, then one column per day
+    var gridBox = h('div', {class: 'cal-scroll'});
+    function drawGrid() {
+      var q = c.q.trim().toLowerCase();
+      var list = !c.appts ? [] : appts().filter(function (a) {
+        return days.indexOf(dayKey(new Date(a.starts_at))) >= 0 && (S.showCancelled || a.status !== 'cancelled') && (!q || name(a).toLowerCase().indexOf(q) >= 0);
+      });
+      var from = 8 * 60, to = 18 * 60;
+      d.hours.forEach(function (x) { from = Math.min(from, toMin(x.start)); to = Math.max(to, toMin(x.end)); });
+      list.forEach(function (a) { var m = minOfDay(new Date(a.starts_at)); from = Math.min(from, m); to = Math.max(to, m + a.minutes); });
+      from = Math.floor(from / 60) * 60; to = Math.min(1440, Math.ceil(to / 60) * 60);
+      var PX = 50 / 30, height = (to - from) * PX;   // half an hour is 50 pixels tall
+      function box(a, b) {
+        a = Math.max(a, from); b = Math.min(b, to);
+        return b > a ? 'top:' + ((a - from) * PX + 2) + 'px;height:' + Math.max(21, (b - a) * PX - 4) + 'px' : null;
+      }
+      var grid = h('div', {class: 'calendar' + (week ? ' week' : ''), style: 'grid-template-columns:62px repeat(' + days.length + ',minmax(' + (week ? '125px' : '0') + ',1fr))'});
+      grid.appendChild(h('div', {class: 'timehead'}, [h('small', {text: tz() === 'America/Chicago' ? 'CT' : 'ET'})]));
+      days.forEach(function (k) {
+        grid.appendChild(h('div', {class: 'colhead' + (k === t ? ' today' : '')}, week
+          ? [h('span', {}, [h('b', {text: keyText(k, {weekday: 'short'})}), ' ' + keyText(k, {month: 'short', day: 'numeric'})])]
+          : [avatar((d.profile || {}).photo_path, d.dentist, 'sm'), h('span', {}, [h('b', {text: d.dentist}), ' · ' + keyText(k, {weekday: 'long', month: 'short', day: 'numeric'})])]));
+      });
+      var line = h('div', {class: 'timeline', style: 'height:' + height + 'px', 'aria-hidden': 'true'});
+      for (var m = from; m < to; m += 30) line.appendChild(h('span', {class: 'timelabel', style: 'top:' + (m - from) * PX + 'px', text: minText(m)}));
+      grid.appendChild(line);
+      days.forEach(function (k) {
+        var col = h('div', {class: 'daycol' + (k === t ? ' today' : ''), style: 'height:' + height + 'px'});
+        if (c.open) d.hours.filter(function (x) { return x.weekday === weekday(k); }).forEach(function (x) {
+          var s = box(toMin(x.start), toMin(x.end));
+          if (s) col.appendChild(h('div', {class: 'event availability', style: s}, [h('b', {text: d.settings.booking_enabled ? 'Open for booking' : 'Opening hours'}),
+            minText(toMin(x.start)) + ' – ' + minText(toMin(x.end))]));
+        });
+        if (c.off) offOn(k).forEach(function (o) {
+          var s = box(o.from, o.to);
+          if (s) col.appendChild(h('button', {type: 'button', class: 'event out', style: s, on: {click: function () { offDialog(o.off); }}},
+            [h('b', {text: o.label || 'Time off'}), o.from === 0 && o.to === 1440 ? 'All day' : minText(o.from) + ' – ' + minText(o.to)]));
+        });
+        list.filter(function (a) { return dayKey(new Date(a.starts_at)) === k; }).forEach(function (a) {
+          var s0 = minOfDay(new Date(a.starts_at)), s = box(s0, s0 + a.minutes);
+          if (s) col.appendChild(h('button', {type: 'button', class: 'event ' + EVENT[state(a)], style: s,
+            'aria-label': name(a) + ', ' + keyText(k, {weekday: 'long', month: 'long', day: 'numeric'}) + ' at ' + timeText(a.starts_at) + ', ' + STATE_TEXT[state(a)],
+            on: {click: function () { apptDialog(a.id); }}}, [h('b', {text: name(a)}), h('span', {text: timeText(a.starts_at) + ' – ' + minText(s0 + a.minutes)}), h('span', {text: a.reason})]));
+        });
+        grid.appendChild(col);
+      });
+      put(gridBox, [grid]);
+    }
+
+    var title = week ? keyText(days[0], {month: 'short', day: 'numeric'}) + ' – ' + keyText(days[6], {month: 'short', day: 'numeric', year: 'numeric'})
+                     : keyText(c.date, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+    function step(n, id) { show(addDays(c.date, n * (week ? 7 : 1)), id); }
+    var search = h('input', {type: 'search', id: 'calq', placeholder: 'Search patient', 'aria-label': 'Search patient on the calendar', value: c.q});
+    search.addEventListener('input', function () { c.q = search.value; drawGrid(); });
+    var add = h('select', {id: 'caladd', 'aria-label': 'Add to the calendar'}, [['', '+ Add'], ['busy', 'Busy block'], ['out', 'Out of office'], ['hours', 'Opening hours']].map(function (o) {
+      return h('option', {value: o[0], text: o[1]});
+    }));
+    add.addEventListener('change', function () {
+      var v = add.value;
+      add.value = '';
+      if (v === 'hours') location.hash = href('settings', 'availability');
+      else if (v) timeOffDialog({date: c.date, allDay: v === 'out', title: v === 'out' ? 'Out of office' : 'Busy block'});
+    });
+    var tools = h('div', {class: 'caltoolbar'}, [h('h2', {'aria-live': 'polite', text: title}),
+      h('button', {type: 'button', class: 'pb sm', id: 'calToday', text: 'Today', on: {click: function () { show(t, 'calToday'); }}}),
+      h('button', {type: 'button', class: 'pb sm', id: 'calPrev', 'aria-label': week ? 'Previous week' : 'Previous day', text: '‹', on: {click: function () { step(-1, 'calPrev'); }}}),
+      h('button', {type: 'button', class: 'pb sm', id: 'calNext', 'aria-label': week ? 'Next week' : 'Next day', text: '›', on: {click: function () { step(1, 'calNext'); }}}),
+      search, add]);
+    var legend = h('div', {class: 'callegend', 'aria-hidden': 'true'}, [['appointment', 'Confirmed'], ['completed', 'Completed'], ['requested', 'Not marked'],
+      ['cancelled', 'Cancelled or no-show'], ['availability', 'Opening hours'], ['out', 'Time off']].map(function (x) { return h('span', {}, [h('i', {class: 'event ' + x[0]}), x[1]]); }));
+    drawGrid();
+    return [head('Calendar', 'Appointments, opening hours and time off for ' + d.dentist + '.', [
+        h('a', {class: 'pb' + (week ? '' : ' on'), href: href('calendar'), 'aria-current': week ? null : 'page', text: 'Day view'}),
+        h('a', {class: 'pb' + (week ? ' on' : ''), href: href('calendar', 'week'), 'aria-current': week ? 'page' : null, text: 'Week view'}),
+        h('button', {type: 'button', class: 'pb primary', on: {click: function () { timeOffDialog({date: c.date}); }}}, [icon('plus'), 'Add time off'])]),
+      h('div', {class: 'calwrap'}, [aside, h('section', {class: 'card calarea'}, [tools, gridBox, legend])])];
+  }
+  // One block of time off, opened from the calendar.
+  function offDialog(o) {
+    var e = h('p', {class: 'err', role: 'alert', hidden: true});
+    openDialog(o.label || 'Time off', [h('p', {text: offText(o)}), h('p', {class: 'muted', text: 'Patients cannot book during time off. Appointments already booked stay booked.'}), e,
+      h('p', {class: 'actions'}, [h('button', {type: 'button', class: 'btn ghost', text: 'Remove time off', on: {click: function (ev) {
+        ev.target.disabled = true;
+        rpc('delete_time_off', {p_id: o.id}).then(function () { closeDialog(); return loadData('Time off removed.', true); })
+          .catch(function (x) { ev.target.disabled = false; e.textContent = x.message; e.hidden = false; });
+      }}})])]);
   }
 
   // ---------------------------------------------------------------- one appointment
@@ -498,7 +693,7 @@
       if (a.attendance) actions.push(h('button', {type: 'button', class: 'linkish', text: 'Clear the mark', on: {click: mark(null, 'Mark cleared.')}}));
     }
     var facts = [['When', whenText(a.starts_at) + ' (' + a.minutes + ' min)'], ['Reason', a.reason],
-      ['Patient', (a.patient_type === 'new' ? 'New patient' : 'Returning patient') + (a.booked_for === 'someone_else' ? ', booked by someone else' : '')],
+      ['Patient', (a.patient_type === 'new' ? 'New patient' : 'Existing patient') + (a.booked_for === 'someone_else' ? ', booked by someone else' : '')],
       ['Date of birth', dobText(a.date_of_birth)], ['Phone', h('a', {href: 'tel:+1' + a.phone, text: phoneText(a.phone)})],
       ['Email', h('a', {href: 'mailto:' + a.email, text: a.email})],
       a.note ? ['Patient’s note', a.note] : null,
@@ -518,7 +713,7 @@
       }}}, [h('label', {for: 'pnote', text: 'Private note (only your office sees it)'}), noteBox,
             h('p', {class: 'actions'}, [h('button', {type: 'submit', class: 'btn ghost sm', text: 'Save note'}), noteMsg])]),
       others.length ? h('div', {}, [h('h3', {text: 'Other visits by ' + a.first_name}), apptList(others.slice(-6).reverse(), true)]) : null
-    ]);
+    ], 'drawer');
   }
 
   // Pick a new time for an appointment (the same open times patients see).
@@ -556,44 +751,68 @@
     }).catch(function (x) { box.hidden = true; fail(x); });
   }
 
-  // ---------------------------------------------------------------- Appointments
-  function viewAppointments() {
-    var now = new Date(), all = appts();
-    var groups = {
-      upcoming: all.filter(function (a) { return a.status === 'booked' && ends(a) >= now; }),
-      past: all.filter(function (a) { return a.status === 'booked' && ends(a) < now; }).reverse(),
-      cancelled: all.filter(function (a) { return a.status === 'cancelled'; }).reverse()
-    };
-    var q = S.q.trim().toLowerCase(), digits = q.replace(/\D/g, '');
-    var list = groups[S.tab].filter(function (a) {
-      return !q || name(a).toLowerCase().indexOf(q) >= 0 || a.email.toLowerCase().indexOf(q) >= 0 || (digits.length >= 3 && a.phone.indexOf(digits) >= 0);
-    });
-    var tabs = h('div', {class: 'tabs', role: 'tablist', 'aria-label': 'Appointments'}, [['upcoming', 'Upcoming'], ['past', 'Past'], ['cancelled', 'Cancelled']].map(function (t) {
-      return h('button', {type: 'button', role: 'tab', 'aria-selected': S.tab === t[0] ? 'true' : 'false', on: {click: function () { S.tab = t[0]; render(null, true); }}},
-        [t[1] + ' ', h('small', {text: String(groups[t[0]].length)})]);
-    }));
-    var search = h('input', {type: 'search', id: 'aq', placeholder: 'Name, phone or email', value: S.q});
-    var results = h('div', {});
-    search.addEventListener('input', function () { S.q = search.value; put(results, [byDay(filterList())]); });
-    function filterList() {
-      var qq = S.q.trim().toLowerCase(), dd = qq.replace(/\D/g, '');
-      return groups[S.tab].filter(function (a) {
-        return !qq || name(a).toLowerCase().indexOf(qq) >= 0 || a.email.toLowerCase().indexOf(qq) >= 0 || (dd.length >= 3 && a.phone.indexOf(dd) >= 0);
+  // ---------------------------------------------------------------- Inbox
+  var INBOX = [['', 'All'], ['new', 'New bookings'], ['moved', 'Reschedules'], ['cancelled', 'Cancellations'], ['past', 'Past visits']];
+  function inInbox(a, tab) {
+    var up = a.status === 'booked' && ends(a) >= new Date();
+    return tab === 'new' ? isNew(a) : tab === 'moved' ? up && !!a.rescheduled_at : tab === 'cancelled' ? a.status === 'cancelled'
+         : tab === 'past' ? a.status === 'booked' && !up : true;
+  }
+  // When a booking last changed: made, moved or cancelled.
+  function updated(a) {
+    return Math.max.apply(null, [a.created_at, a.rescheduled_at, a.cancelled_at].filter(Boolean).map(function (x) { return new Date(x).getTime(); }));
+  }
+  function ago(ms) {
+    var m = Math.round((Date.now() - ms) / 60000);
+    return m < 1 ? 'Just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : m < 14 * 1440 ? Math.round(m / 1440) + 'd ago' : dateText(new Date(ms).toISOString());
+  }
+  function activity(a) {
+    if (a.status === 'cancelled') return pill('Cancellation', 'red');
+    if (state(a) === 'unmarked') return pill('Needs marking', 'amber');
+    if (isNew(a)) return pill('New booking', 'amber');
+    if (a.rescheduled_at && ends(a) >= new Date()) return pill('Rescheduled', 'blue');
+    return h('small', {text: 'All caught up'});
+  }
+  function viewInbox() {
+    var tab = INBOX.some(function (x) { return x[0] === S.sub; }) ? S.sub : '', all = appts();
+    var mine = all.filter(function (a) { return inInbox(a, tab); });
+    var search = h('input', {type: 'search', class: 'search', id: 'aq', placeholder: 'Search by patient name, phone or email', 'aria-label': 'Search bookings', value: S.q});
+    var count = h('small', {'aria-live': 'polite'}), body = h('div', {});
+    var sort = h('button', {type: 'button', class: 'pb sm', on: {click: function () { S.newest = !S.newest; draw(); }}});
+    function draw() {
+      var q = S.q.trim().toLowerCase(), digits = q.replace(/\D/g, '');
+      var l = mine.filter(function (a) {
+        return !q || name(a).toLowerCase().indexOf(q) >= 0 || a.email.toLowerCase().indexOf(q) >= 0 || (digits.length >= 3 && a.phone.indexOf(digits) >= 0);
       });
+      l.sort(function (x, y) { return (updated(y) - updated(x)) * (S.newest ? 1 : -1); });
+      count.textContent = plural(l.length, 'booking');
+      sort.textContent = 'Last updated ' + (S.newest ? '↓' : '↑');
+      sort.setAttribute('aria-label', 'Sort by last updated, ' + (S.newest ? 'newest first' : 'oldest first'));
+      if (!l.length) {
+        return put(body, [empty(q ? 'No matching bookings' : 'Nothing here yet', q ? 'Try another name, phone number or email.'
+          : tab === 'new' ? 'Bookings made in the last 7 days show here.' : 'Bookings from your DentistryUSA profile show here.')]);
+      }
+      put(body, [table(['Updated', 'Patient', 'Appointment', 'Reason', 'Status', 'Activity', ''], l.slice(0, 200).map(function (a) {
+        return h('tr', {class: 'rowlink', on: {click: function (e) { if (!e.target.closest('button,a')) apptDialog(a.id); }}}, [
+          h('td', {text: ago(updated(a))}),
+          h('td', {}, [h('b', {text: name(a)}), h('br'), h('small', {text: isNewPatient(a) ? 'New patient' : 'Existing patient'})]),
+          h('td', {}, [dateText(a.starts_at), h('br'), h('small', {text: timeText(a.starts_at)})]),
+          h('td', {class: 'wrap', text: a.reason}), h('td', {}, [stateBadge(a)]), h('td', {}, [activity(a)]),
+          h('td', {}, [h('button', {type: 'button', class: 'pb sm', 'aria-label': 'Open ' + name(a) + ', ' + whenText(a.starts_at), text: '›', on: {click: function () { apptDialog(a.id); }}})])]);
+      })), l.length > 200 ? h('p', {class: 'muted small', text: 'Showing the first 200. Search to find others.'}) : null]);
     }
-    function byDay(l) {
-      if (!l.length) return h('p', {class: 'muted empty', text: S.q ? 'No appointments match.' : S.tab === 'upcoming' ? 'No upcoming appointments.' + (S.d.settings.booking_enabled ? '' : ' Turn on online booking to take them.') : 'Nothing here yet.'});
-      var out = h('div', {}), cur = null, chunk = [];
-      function flush() { if (chunk.length) { out.appendChild(h('h2', {class: 'dayh', text: keyText(cur, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})})); out.appendChild(apptList(chunk, false)); } }
-      l.forEach(function (a) { var k = dayKey(new Date(a.starts_at)); if (k !== cur) { flush(); cur = k; chunk = []; } chunk.push(a); });
-      flush();
-      return out;
-    }
-    put(results, [byDay(list)]);
-    var hint = S.tab === 'past' && groups.past.some(function (a) { return state(a) === 'unmarked'; })
-      ? h('p', {class: 'muted', text: 'Open a past visit to mark it completed or a no-show. Only completed visits can be reviewed by the patient.'}) : null;
-    return [head('Appointments', 'Bookings from your DentistryUSA profile.'), h('div', {class: 'listtools'}, [tabs,
-      h('p', {class: 'searchp'}, [h('label', {class: 'sr', for: 'aq', text: 'Search appointments'}), search])]), hint, results];
+    search.addEventListener('input', function () { S.q = search.value; draw(); });
+    draw();
+    return [head('Inbox', 'New bookings, changes and past visits in one place.', [lb(href('calendar'), [icon('calendar'), 'Open calendar'])]),
+      h('div', {class: 'split'}, [
+        h('nav', {class: 'card subnav', 'aria-label': 'Inbox'}, INBOX.map(function (x) {
+          return h('a', {href: href('inbox', x[0]), 'aria-current': x[0] === tab ? 'page' : null}, [x[1], h('span', {text: String(all.filter(function (a) { return inInbox(a, x[0]); }).length)})]);
+        })),
+        h('section', {class: 'card'}, [
+          h('div', {class: 'toolbar'}, [search, h('button', {type: 'button', class: 'pb', text: 'Clear', on: {click: function () { S.q = search.value = ''; draw(); search.focus(); }}})]),
+          h('div', {class: 'row between gapb'}, [count, sort]), body, divider(),
+          h('div', {class: 'row between'}, [h('span', {class: 'muted small', text: tab === 'past' ? 'Open a past visit to mark it completed or a no-show. Only completed visits can be reviewed by the patient.'
+            : 'Looking for one patient’s visits?'}), lb(href('patients'), 'Go to patients', 'plink')])])])];
   }
 
   // ---------------------------------------------------------------- Patients
@@ -609,7 +828,6 @@
       var p = by[k];
       var past = p.visits.filter(function (a) { return a.status === 'booked' && new Date(a.starts_at) < now; });
       var up = p.visits.filter(function (a) { return a.status === 'booked' && new Date(a.starts_at) >= now; });
-      p.last = p.last;
       p.lastVisit = past.length ? past[past.length - 1] : null;
       p.next = up.length ? up[0] : null;
       p.done = past.filter(function (a) { return a.attendance !== 'no_show'; }).length;
@@ -619,26 +837,27 @@
   }
   function viewPatients() {
     var all = patients();
-    var search = h('input', {type: 'search', id: 'pq', placeholder: 'Search patients', value: S.pq});
-    var body = h('div', {});
+    var search = h('input', {type: 'search', class: 'search', id: 'pq', placeholder: 'Search patients', 'aria-label': 'Search patients', value: S.pq});
+    var body = h('div', {}), count = h('small', {'aria-live': 'polite'});
     function draw() {
       var q = S.pq.trim().toLowerCase();
       var l = all.filter(function (p) { return !q || (p.first + ' ' + p.last + ' ' + p.email + ' ' + p.phone).toLowerCase().indexOf(q) >= 0; });
-      if (!l.length) return put(body, [h('p', {class: 'muted empty', text: all.length ? 'No patients match.' : 'Patients appear here once they book online.'})]);
-      put(body, [h('div', {class: 'tablewrap'}, [h('table', {class: 'ptable'}, [
-        h('thead', {}, [h('tr', {}, ['Patient', 'Date of birth', 'Phone', 'Visits', 'Last visit', 'Next visit'].map(function (t) { return h('th', {scope: 'col', text: t}); }))]),
-        h('tbody', {}, l.map(function (p) {
-          return h('tr', {}, [h('th', {scope: 'row'}, [h('button', {type: 'button', class: 'linkish', text: p.first + ' ' + p.last, on: {click: function () { patientDialog(p); }}})]),
-            h('td', {text: dobText(p.dob)}), h('td', {}, [h('a', {href: 'tel:+1' + p.phone, text: phoneText(p.phone)})]),
-            h('td', {text: String(p.done) + (p.noShows ? ' (' + plural(p.noShows, 'no-show') + ')' : '')}),
-            h('td', {text: p.lastVisit ? dateText(p.lastVisit.starts_at) : '–'}),
-            h('td', {text: p.next ? dateText(p.next.starts_at) : '–'})]);
-        }))])]), h('p', {class: 'muted', text: plural(l.length, 'patient')})]);
+      count.textContent = plural(l.length, 'patient');
+      if (!l.length) {
+        return put(body, [empty(all.length ? 'No patients match' : 'No patients yet', all.length ? 'Try another name, phone number or email.' : 'Patients appear here once they book online.', 'users')]);
+      }
+      put(body, [table(['Patient', 'Date of birth', 'Phone', 'Visits', 'Last visit', 'Next visit'], l.map(function (p) {
+        return h('tr', {}, [h('td', {}, [h('button', {type: 'button', class: 'linkish', text: p.first + ' ' + p.last, on: {click: function () { patientDialog(p); }}})]),
+          h('td', {text: dobText(p.dob)}), h('td', {}, [h('a', {class: 'plink', href: 'tel:+1' + p.phone, text: phoneText(p.phone)})]),
+          h('td', {text: String(p.done) + (p.noShows ? ' (' + plural(p.noShows, 'no-show') + ')' : '')}),
+          h('td', {text: p.lastVisit ? dateText(p.lastVisit.starts_at) : '–'}),
+          h('td', {text: p.next ? dateText(p.next.starts_at) : '–'})]);
+      }))]);
     }
     search.addEventListener('input', function () { S.pq = search.value; draw(); });
     draw();
     return [head('Patients', 'Everyone who booked you on DentistryUSA, with their visits.'),
-            h('p', {class: 'searchp'}, [h('label', {class: 'sr', for: 'pq', text: 'Search patients'}), search]), body];
+      h('section', {class: 'card'}, [h('div', {class: 'toolbar'}, [search, count]), body])];
   }
   function patientDialog(p) {
     openDialog(p.first + ' ' + p.last, [h('dl', {class: 'facts'}, [
@@ -646,53 +865,201 @@
       h('dt', {text: 'Phone'}), h('dd', {}, [h('a', {href: 'tel:+1' + p.phone, text: phoneText(p.phone)})]),
       h('dt', {text: 'Email'}), h('dd', {}, [h('a', {href: 'mailto:' + p.email, text: p.email})]),
       h('dt', {text: 'Visits'}), h('dd', {text: p.done + ' completed or not marked' + (p.noShows ? ', ' + plural(p.noShows, 'no-show') : '')})]),
-      h('h3', {text: 'Appointments'}), apptList(p.visits.slice().reverse(), true)]);
+      h('h3', {text: 'Appointments'}), apptList(p.visits.slice().reverse(), true)], 'drawer');
   }
 
-  // ---------------------------------------------------------------- Availability
-  function viewAvailability() {
-    var d = S.d, st = d.settings, id = function (s) { return 'av-' + s; };
-    var enabled = h('input', {type: 'checkbox', id: id('on'), checked: st.booking_enabled});
-    var newPts = h('input', {type: 'checkbox', id: id('new'), checked: st.accepting_new});
-    var slot = select(id('slot'), st.slot_minutes, [[15, '15 minutes'], [20, '20 minutes'], [30, '30 minutes'], [45, '45 minutes'], [60, '1 hour']]);
-    var notice = select(id('notice'), st.min_notice_hours, [[0, 'No notice'], [1, '1 hour'], [2, '2 hours'], [4, '4 hours'], [12, '12 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days']]);
-    var ahead = select(id('ahead'), st.days_ahead, [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks'], [28, '4 weeks'], [42, '6 weeks'], [60, '60 days']]);
-    var zone = select(id('tz'), st.timezone, [['America/New_York', 'Eastern Time'], ['America/Chicago', 'Central Time (western Panhandle)']]);
-    var reasons = h('fieldset', {class: 'checkgrid'}, [h('legend', {text: 'Visit reasons patients can book online'})].concat(st.all_reasons.map(function (r, i) {
-      return h('label', {class: 'opt'}, [h('input', {type: 'checkbox', name: 'reason', value: r, checked: st.reasons.indexOf(r) >= 0, id: id('r' + i)}), ' ' + r]);
-    })));
+  // ---------------------------------------------------------------- Settings
+  var SETTINGS = [['', 'Practice details'], ['availability', 'Hours & availability'], ['reasons', 'Visit reasons'], ['insurance', 'Insurance'],
+                  ['booking', 'Booking link'], ['users', 'Users & permissions'], ['account', 'Account']];
+  // The database saves the booking settings together and the profile together. These send
+  // what is saved now, with only the patch changed. d: another of the account's listings.
+  function saveAvail(patch, d) {
+    d = d || S.d;
+    var st = d.settings, v = function (k, cur) { return k in patch ? patch[k] : cur; };
+    return rpc('save_availability', {p_npi: d.npi, p_enabled: v('enabled', st.booking_enabled), p_slot_minutes: v('slot', st.slot_minutes),
+      p_min_notice_hours: v('notice', st.min_notice_hours), p_days_ahead: v('ahead', st.days_ahead), p_timezone: v('timezone', st.timezone),
+      p_hours: v('hours', d.hours), p_accepting_new: v('accepting_new', st.accepting_new), p_reasons: v('reasons', st.reasons)})
+      .then(function (r) { delete S.all[d.npi]; return r; });
+  }
+  function saveProf(patch) {
+    var cur = S.d.profile || {}, v = function (k, none) { return k in patch ? patch[k] : cur[k] || none; };
+    return rpc('save_profile', {p_npi: S.npi, p_profile: {photo_path: v('photo_path', null), practice_name: v('practice_name', ''), about: v('about', ''),
+      education: v('education', ''), website: v('website', ''), languages: v('languages', []), insurances: v('insurances', []), services: v('services', [])}});
+  }
+  // A switch that saves as soon as it is flipped, and flips back if the save fails.
+  function liveSwitch(on, label, save, done) {
+    return switchEl(on, label, function (val, box) {
+      box.disabled = true;
+      save(val).then(function () { return loadData(done(val), true); })
+        .catch(function (x) { box.disabled = false; box.checked = !val; toast(x.message); });
+    });
+  }
+  function bookingSwitch(d) {
+    d = d || S.d;
+    return liveSwitch(d.settings.booking_enabled, 'Online booking for ' + d.dentist, function (val) {
+      if (val && !d.hours.length) return Promise.reject(new Error('Add opening hours first, in Settings under Hours & availability.'));
+      return saveAvail({enabled: val}, d);
+    }, function (val) { return val ? 'Online booking is on. Patients can book open times.' : 'Online booking is off.'; });
+  }
+  function copyBtn(box) {
+    return h('button', {type: 'button', class: 'pb', text: 'Copy link', on: {click: function () {
+      box.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(box.value) : Promise.reject()).then(function () { toast('Link copied.'); },
+        function () { toast(document.execCommand && document.execCommand('copy') ? 'Link copied.' : 'Select the link and copy it.'); });
+    }}});
+  }
+  function bookingLink() { return location.origin + S.d.url; }
+
+  function viewSettings() {
+    var tab = SETTINGS.some(function (x) { return x[0] === S.sub; }) ? S.sub : '';
+    var parts = {'': setPractice, availability: setAvailability, reasons: setReasons, insurance: setInsurance, booking: setBooking, users: setUsers, account: setAccount};
+    return [head('Settings', 'Manage your practice, online booking and team.'),
+      h('div', {class: 'split'}, [
+        h('nav', {class: 'card subnav', 'aria-label': 'Settings'}, SETTINGS.map(function (x) {
+          return h('a', {href: href('settings', x[0]), 'aria-current': x[0] === tab ? 'page' : null, text: x[1]});
+        })),
+        h('div', {class: 'stack'}, parts[tab]())])];
+  }
+  function setPractice() {
+    var d = S.d, p = d.profile || {};
+    var pname = h('input', {maxlength: '120', value: p.practice_name || '', autocomplete: 'organization'});
+    var site = h('input', {type: 'url', inputmode: 'url', maxlength: '200', value: p.website || '', placeholder: 'www.yourpractice.com'});
+    var about = h('textarea', {rows: '6', maxlength: '1500'});
+    about.value = p.about || '';
+    var aboutN = h('small', {});
+    var countAbout = function () { aboutN.textContent = about.value.length + ' of 1,500 characters'; };
+    about.addEventListener('input', countAbout); countAbout();
+    var e = h('p', {class: 'err', role: 'alert', tabindex: '-1', hidden: true});
+    var btn = h('button', {class: 'pb primary', type: 'submit', text: 'Save changes'});
+    var form = h('form', {novalidate: true, on: {submit: function (ev) {
+      ev.preventDefault();
+      e.hidden = true;
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      saveProf({practice_name: pname.value, website: site.value, about: about.value})
+        .then(function () { return loadData('Saved. It shows on your public profile now.'); })
+        .catch(function (x) { btn.disabled = false; btn.textContent = 'Save changes'; e.textContent = x.message; e.hidden = false; e.focus(); });
+    }}}, [h('div', {class: 'formgrid'}, [fieldEl('Practice name (optional)', pname), fieldEl('Public website (optional)', site), fieldEl('About you and your practice', about, true, aboutN)]),
+          e, h('div', {class: 'form-actions'}, [h('a', {class: 'pb', href: d.url, target: '_blank', rel: 'noopener', text: 'View public profile'}), btn])]);
+    return [card('Practice details', [form]),
+      card('From the NPI registry', [
+        h('p', {class: 'muted'}, ['These come from the public NPI registry. To correct them, update your NPI record, or email ', h('a', {class: 'plink', href: 'mailto:' + SUPPORT, text: SUPPORT}), '.']),
+        h('dl', {class: 'facts'}, [h('dt', {text: 'Name'}), h('dd', {text: d.dentist + (d.credential ? ', ' + d.credential : '')}),
+          h('dt', {text: 'Specialty'}), h('dd', {text: d.specialty}), h('dt', {text: 'Address'}), h('dd', {text: d.address || 'Address on file'}),
+          h('dt', {text: 'Phone'}), h('dd', {text: d.phone ? phoneText(d.phone) : '–'}), h('dt', {text: 'NPI'}), h('dd', {text: d.npi})])])];
+  }
+  function setAvailability() {
+    var d = S.d, st = d.settings;
+    var slot = select('av-slot', st.slot_minutes, [[15, '15 minutes'], [20, '20 minutes'], [30, '30 minutes'], [45, '45 minutes'], [60, '1 hour']]);
+    var notice = select('av-notice', st.min_notice_hours, [[0, 'No notice'], [1, '1 hour'], [2, '2 hours'], [4, '4 hours'], [12, '12 hours'], [24, '1 day'], [48, '2 days'], [72, '3 days']]);
+    var ahead = select('av-ahead', st.days_ahead, [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks'], [28, '4 weeks'], [42, '6 weeks'], [60, '60 days']]);
+    var zone = select('av-tz', st.timezone, [['America/New_York', 'Eastern Time'], ['America/Chicago', 'Central Time (western Panhandle)']]);
     var hours = hoursEditor(d);
     var e = h('p', {class: 'err', role: 'alert', tabindex: '-1', hidden: true});
-    var btn = h('button', {class: 'btn', type: 'submit', text: 'Save availability'});
+    var btn = h('button', {class: 'pb primary', type: 'submit', text: 'Save availability'});
     zone.addEventListener('change', function () { hours.querySelector('legend').textContent = 'Opening hours (' + (TZ_NAME[zone.value] || zone.value) + ')'; });
     var form = h('form', {class: 'avform', novalidate: true}, [
-      h('section', {class: 'card'}, [h('h2', {text: 'Online booking'}),
-        h('label', {class: 'opt big', for: id('on')}, [enabled, h('span', {}, [h('strong', {text: 'Let patients book online'}), h('span', {class: 'hint', text: 'Open times show on your profile and in search.'})])]),
-        h('label', {class: 'opt big', for: id('new')}, [newPts, h('span', {}, [h('strong', {text: 'Taking new patients'}), h('span', {class: 'hint', text: 'When off, only returning patients can book online.'})])])]),
-      h('section', {class: 'card'}, [h('h2', {text: 'Appointment rules'}), h('div', {class: 'setgrid'}, [
-        h('p', {}, [h('label', {for: id('slot'), text: 'Appointment length'}), slot]),
-        h('p', {}, [h('label', {for: id('notice'), text: 'Notice you need before a visit'}), notice]),
-        h('p', {}, [h('label', {for: id('ahead'), text: 'How far ahead patients can book'}), ahead]),
-        h('p', {}, [h('label', {for: id('tz'), text: 'Time zone'}), zone])]), reasons]),
-      h('section', {class: 'card'}, [hours]),
-      h('div', {class: 'savebar'}, [e, btn])]);
+      h('div', {class: 'formgrid'}, [fieldEl('Appointment length', slot), fieldEl('Notice you need before a visit', notice),
+        fieldEl('How far ahead patients can book', ahead), fieldEl('Time zone', zone)]),
+      divider(), hours, e, h('div', {class: 'form-actions'}, [btn])]);
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       e.hidden = true;
       var got = collectHours(form);
-      var picked = Array.prototype.map.call(form.querySelectorAll('input[name=reason]:checked'), function (x) { return x.value; });
-      var bad = got.error || (!picked.length ? 'Choose at least one visit reason.' : '') ||
-                (enabled.checked && !got.hours.length ? 'Add your opening hours before you turn on online booking.' : '');
+      var bad = got.error || (st.booking_enabled && !got.hours.length ? 'Online booking is on, so keep at least one day of opening hours.' : '');
       if (bad) { e.textContent = bad; e.hidden = false; e.focus(); return; }
       btn.disabled = true;
       btn.textContent = 'Saving…';
-      rpc('save_availability', {p_npi: S.npi, p_enabled: enabled.checked, p_slot_minutes: +slot.value, p_min_notice_hours: +notice.value,
-                                p_days_ahead: +ahead.value, p_timezone: zone.value, p_hours: got.hours,
-                                p_accepting_new: newPts.checked, p_reasons: picked})
-        .then(function () { return loadData(enabled.checked ? 'Saved. Patients can book open times on your profile.' : 'Saved. Online booking is off.'); })
+      saveAvail({slot: +slot.value, notice: +notice.value, ahead: +ahead.value, timezone: zone.value, hours: got.hours})
+        .then(function () { return loadData(st.booking_enabled ? 'Saved. Patients can book the new open times.' : 'Saved. Turn on online booking under Booking link when you are ready.'); })
         .catch(function (x) { btn.disabled = false; btn.textContent = 'Save availability'; e.textContent = x.message; e.hidden = false; e.focus(); });
     });
-    return [head('Availability', 'When and how patients can book you online.'), form, timeOffCard()];
+    return [card('Hours & availability', [form]), timeOffCard()];
+  }
+  function setReasons() {
+    var st = S.d.settings;
+    return [card('Visit reasons', [h('p', {class: 'muted', text: 'The reasons patients can choose from when they book you online.'})].concat(st.all_reasons.map(function (r) {
+      return setRow(r, 'Offer this visit reason online.', liveSwitch(st.reasons.indexOf(r) >= 0, r, function (val) {
+        var next = st.all_reasons.filter(function (x) { return x === r ? val : st.reasons.indexOf(x) >= 0; });
+        if (!next.length) return Promise.reject(new Error('Keep at least one visit reason.'));
+        return saveAvail({reasons: next});
+      }, function (val) { return (val ? 'Now offered online: ' : 'No longer offered online: ') + r + '.'; }));
+    })))];
+  }
+  function setInsurance() {
+    var cur = (S.d.profile || {}).insurances || [];
+    var same = function (a, b) { return a.toLowerCase() === b.toLowerCase(); };
+    var has = function (c) { return cur.some(function (x) { return same(x, c); }); };
+    var others = cur.filter(function (c) { return !INSURANCE.some(function (x) { return same(x, c); }); });
+    var other = h('input', {maxlength: '300', value: others.join(', '), placeholder: 'For example, Solstice, Sunshine Health'});
+    var e = h('p', {class: 'err', role: 'alert', tabindex: '-1', hidden: true});
+    var btn = h('button', {class: 'pb primary', type: 'submit', text: 'Save other plans'});
+    var form = h('form', {novalidate: true, on: {submit: function (ev) {
+      ev.preventDefault();
+      e.hidden = true;
+      btn.disabled = true;
+      saveProf({insurances: INSURANCE.filter(has).concat(other.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean))})
+        .then(function () { return loadData('Insurance saved.', true); })
+        .catch(function (x) { btn.disabled = false; e.textContent = x.message; e.hidden = false; e.focus(); });
+    }}}, [h('div', {class: 'formgrid'}, [fieldEl('Other plans, separated by commas', other, true)]), e, h('div', {class: 'form-actions'}, [btn])]);
+    return [card('Insurance', [h('p', {class: 'muted', text: 'The plans your office accepts. Patients see them on your profile.'})].concat(INSURANCE.map(function (c) {
+      return setRow(c, 'Show this plan on your profile.', liveSwitch(has(c), c, function (val) {
+        return saveProf({insurances: cur.filter(function (x) { return !same(x, c); }).concat(val ? [c] : [])});
+      }, function (val) { return c + (val ? ' added to your profile.' : ' removed from your profile.'); }));
+    }))), card('Other plans', [form])];
+  }
+  function setBooking() {
+    var d = S.d, box = h('input', {readonly: true, value: bookingLink(), 'aria-label': 'Your booking link'});
+    return [card('Booking link', [
+      h('p', {class: 'muted', text: 'Put this link on your website, emails and social pages. It opens your DentistryUSA profile, where patients pick an open time.'}),
+      h('div', {class: 'row linkrow'}, [box, copyBtn(box)]), divider(),
+      setRow('Enable online booking', 'Open times show on your profile and in search.', bookingSwitch()),
+      setRow('Taking new patients', 'When off, only existing patients can book online.', liveSwitch(d.settings.accepting_new, 'Taking new patients',
+        function (val) { return saveAvail({accepting_new: val}); },
+        function (val) { return val ? 'New patients can book online.' : 'Only existing patients can book online now.'; }))])];
+  }
+  function setUsers() {
+    var d = S.d, owner = d.role === 'owner';
+    var email = h('input', {type: 'email', autocomplete: 'off', placeholder: 'name@yourpractice.com'});
+    var e = h('p', {class: 'err', role: 'alert', tabindex: '-1', hidden: true});
+    function removeBtn(m) {
+      var me = m.email === S.acct.email;
+      return h('button', {type: 'button', class: 'pb sm', 'aria-label': (me ? 'Leave' : 'Remove ' + m.email), text: me ? 'Leave' : 'Remove', on: {click: function (ev) {
+        if (!confirm(me ? 'Leave this listing? You will lose access.' : 'Remove ' + m.email + ' from the team?')) return;
+        ev.target.disabled = true;
+        rpc('remove_team_member', {p_npi: S.npi, p_email: m.email}).then(function () {
+          if (me) { S.npi = null; return load('You left the listing.'); }
+          return loadData('Removed ' + m.email + '.', true);
+        }).catch(function (x) { ev.target.disabled = false; toast(x.message); });
+      }}});
+    }
+    var rows = [h('tr', {}, [h('td', {}, [h('b', {text: d.owner_email})]), h('td', {text: 'Owner'}), h('td', {text: '–'}), h('td', {})])].concat(d.team.map(function (m) {
+      return h('tr', {}, [h('td', {text: m.email}), h('td', {text: 'Team member'}), h('td', {text: dateText(m.added_at)}),
+        h('td', {}, [owner || m.email === S.acct.email ? removeBtn(m) : null])]);
+    }));
+    var add = owner ? h('form', {class: 'sectiongap', novalidate: true, on: {submit: function (ev) {
+      ev.preventDefault();
+      e.hidden = true;
+      var v = email.value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { e.textContent = 'Please enter a valid email address.'; e.hidden = false; return e.focus(); }
+      rpc('add_team_member', {p_npi: S.npi, p_email: v}).then(function () {
+        return loadData('Added ' + v.toLowerCase() + '. They can sign in at ' + location.host + '/account/ with that email.', true);
+      }).catch(function (x) { e.textContent = x.message; e.hidden = false; e.focus(); });
+    }}}, [h('div', {class: 'formgrid'}, [fieldEl('Add someone by email', email, true)]), e,
+          h('div', {class: 'form-actions'}, [h('button', {type: 'submit', class: 'pb primary', text: 'Add user'})])])
+      : h('p', {class: 'muted sectiongap', text: 'Only the owner can add or remove people.'});
+    return [card('Users & permissions', [
+      h('p', {class: 'muted', text: 'People on your team sign in here with their own email and can do everything except change the team.'}),
+      table(['Email', 'Role', 'Added', ''], rows), add])];
+  }
+  function setAccount() {
+    var d = S.d, owner = d.role === 'owner';
+    return [card('Account', [
+      setRow('Signed in as', S.acct.email, signOutBtn()),
+      setRow('Your role', owner ? 'You manage this listing and its team.' : 'You can do everything except change the team.', pill(owner ? 'Owner' : 'Team member', 'blue')),
+      setRow('Plan', 'Free listing. Everything in this portal is free for now. Paid plans with sponsored placement are coming soon.', h('a', {class: 'plink', href: '/pricing/', text: 'See pricing'})),
+      setRow('Listing', d.dentist + ' · NPI ' + d.npi, h('a', {class: 'plink', href: d.url, target: '_blank', rel: 'noopener', text: 'View profile'})),
+      setRow('Remove your listing', 'Ask us to take your listing off DentistryUSA.', h('a', {class: 'plink', href: '/remove/?npi=' + d.npi, text: 'Ask to remove'}))])];
   }
   function select(id, value, opts) {
     var s = h('select', {id: id}, opts.map(function (o) { return h('option', {value: String(o[0]), text: o[1]}); }));
@@ -763,25 +1130,27 @@
   function timeOffCard() {
     var list = S.d.time_off.filter(function (o) { return new Date(o.ends_at) > new Date(); });
     return h('section', {class: 'card', id: 'timeoff'}, [h('div', {class: 'cardhead'}, [h('h2', {text: 'Time off'}),
-        h('button', {type: 'button', class: 'btn sm', text: 'Add time off', on: {click: timeOffDialog}})]),
+        h('button', {type: 'button', class: 'pb sm', text: 'Add time off', on: {click: timeOffDialog}})]),
       h('p', {class: 'muted', text: 'Holidays, conferences or a closed afternoon. Patients cannot book during time off.'}),
       list.length ? h('ul', {class: 'offlist'}, list.map(function (o) {
         return h('li', {}, [h('span', {}, [h('strong', {text: o.label || 'Time off'}), ' · ' + offText(o)]),
           h('button', {type: 'button', class: 'linkish', text: 'Remove', 'aria-label': 'Remove time off: ' + (o.label || '') + ' ' + offText(o), on: {click: function (e) {
             e.target.disabled = true;
             rpc('delete_time_off', {p_id: o.id}).then(function () { return loadData('Time off removed.', true); })
-              .catch(function (x) { e.target.disabled = false; alert(x.message); });
+              .catch(function (x) { e.target.disabled = false; toast(x.message); });
           }}})]);
       })) : h('p', {class: 'muted', text: 'No time off coming up.'})]);
   }
-  function timeOffDialog() {
-    var t = today();
-    var from = h('input', {type: 'date', id: 'tofrom', value: t, min: t, required: true});
-    var to = h('input', {type: 'date', id: 'toto', value: t, min: t, required: true});
-    var allDay = h('input', {type: 'checkbox', id: 'toall', checked: true});
+  // o: {date, allDay, title} when opened from the calendar; a click event otherwise.
+  function timeOffDialog(o) {
+    o = o && o.date ? o : {};
+    var t = today(), day = o.date > t ? o.date : t;
+    var from = h('input', {type: 'date', id: 'tofrom', value: day, min: t, required: true});
+    var to = h('input', {type: 'date', id: 'toto', value: day, min: t, required: true});
+    var allDay = h('input', {type: 'checkbox', id: 'toall', checked: o.allDay !== false});
     var ft = h('input', {type: 'time', id: 'toft', step: '900', value: '12:00'});
     var tt = h('input', {type: 'time', id: 'tott', step: '900', value: '17:00'});
-    var times = h('div', {class: 'two', hidden: true}, [h('p', {}, [h('label', {for: 'toft', text: 'From'}), ft]), h('p', {}, [h('label', {for: 'tott', text: 'Until'}), tt])]);
+    var times = h('div', {class: 'two', hidden: allDay.checked}, [h('p', {}, [h('label', {for: 'toft', text: 'From'}), ft]), h('p', {}, [h('label', {for: 'tott', text: 'Until'}), tt])]);
     var label = h('input', {id: 'tolabel', maxlength: '80', placeholder: 'e.g. Thanksgiving'});
     var e = h('p', {class: 'err', role: 'alert', tabindex: '-1', hidden: true});
     var btn = h('button', {type: 'submit', class: 'btn', text: 'Add time off'});
@@ -805,14 +1174,49 @@
           return loadData('Time off added.' + (r.booked ? ' You have ' + plural(r.booked, 'booked appointment') + ' in that time. They are not cancelled: check them in Appointments.' : ''), true);
         }).catch(function (x) { btn.disabled = false; e.textContent = x.message; e.hidden = false; e.focus(); });
     });
-    openDialog('Add time off', [form]);
+    openDialog(o.title || 'Add time off', [form]);
     from.focus();
   }
 
-  // ---------------------------------------------------------------- Profile
-  function viewProfile() {
-    var d = S.d, p = d.profile || {};
-    var photoPath = p.photo_path || null;
+  // ---------------------------------------------------------------- Providers
+  function viewProviders() {
+    if (S.sub === 'profile') return viewProviderProfile();
+    var list = S.acct.listings;
+    // Whether the account's other listings take bookings: asked once, when this page first opens.
+    // In S.all: undefined is not asked yet, false is on its way, null could not be loaded.
+    var ask = list.filter(function (l) { return S.all[l.npi] === undefined; }).slice(0, 24);
+    if (ask.length) {
+      ask.forEach(function (l) { S.all[l.npi] = false; });
+      Promise.all(ask.map(function (l) {
+        return rpc('portal_data', {p_npi: l.npi}).then(function (x) { S.all[l.npi] = x; }, function () { S.all[l.npi] = null; });
+      })).then(function () { if (S.shell && S.route === 'providers' && !S.sub) render(null, true); });
+    }
+    var known = list.map(function (l) { return S.all[l.npi]; }).filter(Boolean), cities = {};
+    list.forEach(function (l) { cities[l.city] = 1; });
+    function open(l, route, sub, text) {
+      return h('a', {class: 'plink', href: href(route, sub), 'aria-label': text.replace(' →', '') + ': ' + l.dentist, text: text,
+        on: {click: function () { if (l.npi !== S.npi) { S.npi = l.npi; S.cal = null; loadData(); } }}});
+    }
+    return [head('Providers', 'Your listings on DentistryUSA: profiles and booking readiness.', [lb(href('settings', 'availability'), 'Manage availability')]),
+      h('div', {class: 'grid kgrid'}, [
+        kcard('Total providers', list.length, plural(Object.keys(cities).length, 'city', 'cities'), 'users'),
+        kcard('Ready to book', known.filter(function (x) { return x.settings.booking_enabled; }).length, 'Online booking is on', 'check'),
+        kcard('Missing availability', known.filter(function (x) { return !x.hours.length; }).length, 'No opening hours yet', 'calendar'),
+        kcard('With a photo', list.filter(function (l) { return l.photo_path; }).length, 'Profiles with a photo get noticed', 'badge')]),
+      h('div', {class: 'grid three'}, list.map(function (l) {
+        var x = S.all[l.npi];
+        var st = x === null ? pill('Could not load', 'red') : !x ? pill('Checking…') : x.settings.booking_enabled ? pill('Bookable online', 'green')
+               : pill(x.hours.length ? 'Booking off' : 'No availability', 'amber');
+        return h('article', {class: 'card provider-card'}, [
+          h('div', {class: 'row nowrap'}, [avatar(l.photo_path, l.dentist, 'lg'), h('div', {class: 'grow'}, [h('h3', {text: l.dentist + (l.credential ? ', ' + l.credential : '')}), h('p', {text: l.specialty})])]),
+          divider(), h('p', {}, [icon('pin'), ' ' + l.city + ', FL']),
+          h('div', {class: 'row between sectiongap'}, [st, x ? bookingSwitch(x) : null]), divider(),
+          h('div', {class: 'row between'}, [open(l, 'providers', 'profile', 'Manage profile'), open(l, 'settings', 'availability', 'Availability →')])]);
+      }))];
+  }
+  // The dentist's own part of the public profile: photo, education, languages, services.
+  function viewProviderProfile() {
+    var d = S.d, p = d.profile || {}, photoPath = p.photo_path || null;
     var pic = h('div', {class: 'photo'}, [avatar(photoPath, d.dentist, 'xl')]);
     var file = h('input', {type: 'file', id: 'pfile', accept: 'image/jpeg,image/png,image/webp', class: 'sr'});
     var pmsg = h('p', {class: 'hint', 'aria-live': 'polite'});
@@ -841,11 +1245,9 @@
     });
     // Saves the photo on its own (other unsaved edits on the page stay as they are).
     function savePhoto(path) {
-      var cur = S.d.profile || {}, old = cur.photo_path;
-      var body = {photo_path: path, practice_name: cur.practice_name || '', about: cur.about || '', education: cur.education || '',
-                  languages: cur.languages || [], insurances: cur.insurances || [], services: cur.services || [], website: cur.website || ''};
-      return rpc('save_profile', {p_npi: S.npi, p_profile: body}).then(function () {
-        S.d.profile = Object.assign({}, cur, {photo_path: path});
+      var old = (S.d.profile || {}).photo_path;
+      return saveProf({photo_path: path}).then(function () {
+        S.d.profile = Object.assign({}, S.d.profile || {}, {photo_path: path});
         S.acct.listings.forEach(function (l) { if (l.npi === S.npi) l.photo_path = path; });
         if (old && old !== path) sb.storage.from('listing-photos').remove([old]);
         put(pic, [avatar(path, S.d.dentist, 'xl')]);
@@ -853,49 +1255,35 @@
         fillSide();
       });
     }
-    var pname = h('input', {id: 'pname', maxlength: '120', value: p.practice_name || '', autocomplete: 'organization'});
-    var about = h('textarea', {id: 'pabout', rows: '6', maxlength: '1500'});
-    about.value = p.about || '';
-    var aboutN = h('span', {class: 'hint', id: 'paboutN'});
-    var countAbout = function () { aboutN.textContent = about.value.length + ' of 1,500 characters'; };
-    about.addEventListener('input', countAbout); countAbout();
-    var edu = h('textarea', {id: 'pedu', rows: '3', maxlength: '600'});
+    var edu = h('textarea', {rows: '3', maxlength: '600'});
     edu.value = p.education || '';
-    var site = h('input', {id: 'psite', type: 'url', inputmode: 'url', maxlength: '200', value: p.website || '', placeholder: 'www.yourpractice.com'});
     var langs = picker('Languages spoken', 'lang', LANGS, p.languages || [], 'Other languages, separated by commas');
-    var ins = picker('Insurance accepted', 'ins', INSURANCE, p.insurances || [], 'Other plans, separated by commas');
     var srv = picker('Services', 'srv', SERVICES, p.services || [], 'Other services, separated by commas');
-    var btn = h('button', {class: 'btn', type: 'submit', text: 'Save profile'});
+    var btn = h('button', {class: 'pb primary', type: 'submit', text: 'Save profile'});
     var form = h('form', {class: 'profform', novalidate: true}, [
-      h('section', {class: 'card'}, [h('h2', {text: 'Photo'}), h('div', {class: 'photorow'}, [pic, h('div', {}, [
-        h('p', {class: 'muted', text: 'A clear, friendly headshot works best. We crop it to a square.'}),
-        h('p', {class: 'actions'}, [file, h('label', {for: 'pfile', class: 'btn ghost sm', text: photoPath ? 'Change photo' : 'Upload a photo'}), removeBtn]), pmsg])])]),
-      h('section', {class: 'card'}, [h('h2', {text: 'About'}),
-        h('p', {}, [h('label', {for: 'pname'}, ['Practice name ', h('span', {class: 'opt-label', text: '(optional)'})]), pname]),
-        h('p', {}, [h('label', {for: 'pabout', text: 'About you and your practice'}), about, aboutN]),
-        h('p', {}, [h('label', {for: 'pedu'}, ['Education and training ', h('span', {class: 'opt-label', text: '(optional)'})]), edu]),
-        h('p', {}, [h('label', {for: 'psite'}, ['Website ', h('span', {class: 'opt-label', text: '(optional)'})]), site])]),
-      h('section', {class: 'card'}, [h('h2', {text: 'Insurance'}), ins.el]),
-      h('section', {class: 'card'}, [h('h2', {text: 'Languages'}), langs.el]),
-      h('section', {class: 'card'}, [h('h2', {text: 'Services'}), srv.el]),
-      h('section', {class: 'card'}, [h('h2', {text: 'From the NPI registry'}),
-        h('p', {class: 'muted'}, ['These come from the public NPI registry. To correct them, update your NPI record, or email ', h('a', {href: 'mailto:' + SUPPORT, text: SUPPORT}), '.']),
-        h('dl', {class: 'facts'}, [h('dt', {text: 'Name'}), h('dd', {text: d.dentist + (d.credential ? ', ' + d.credential : '')}),
-          h('dt', {text: 'Specialty'}), h('dd', {text: d.specialty}), h('dt', {text: 'Address'}), h('dd', {text: d.address || 'Address on file'}),
-          h('dt', {text: 'Phone'}), h('dd', {text: d.phone ? phoneText(d.phone) : '–'}), h('dt', {text: 'NPI'}), h('dd', {text: d.npi})])]),
-      h('div', {class: 'savebar'}, [e, btn, h('a', {href: d.url, target: '_blank', rel: 'noopener', text: 'View your public profile'})])]);
+      h('div', {class: 'formgrid'}, [fieldEl('Education and training (optional)', edu, true)]),
+      h('h3', {class: 'sectiongap', text: 'Languages spoken'}), langs.el,
+      h('h3', {class: 'sectiongap', text: 'Services'}), srv.el,
+      e, h('div', {class: 'form-actions'}, [lb(href('providers'), 'Cancel'), btn])]);
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       e.hidden = true;
       btn.disabled = true;
       btn.textContent = 'Saving…';
-      var cur = S.d.profile || {};
-      rpc('save_profile', {p_npi: S.npi, p_profile: {photo_path: cur.photo_path || null, practice_name: pname.value, about: about.value,
-        education: edu.value, website: site.value, languages: langs.value(), insurances: ins.value(), services: srv.value()}})
+      saveProf({education: edu.value, languages: langs.value(), services: srv.value()})
         .then(function () { return loadData('Profile saved. It shows on your public profile now.'); })
         .catch(function (x) { btn.disabled = false; btn.textContent = 'Save profile'; showErr(x.message); });
     });
-    return [head('Profile', 'What patients see on your DentistryUSA profile.'), form];
+    return [head('Provider profile', 'What patients see about ' + d.dentist + ' on DentistryUSA.',
+        [lb(href('providers'), 'All providers'), h('a', {class: 'pb', href: d.url, target: '_blank', rel: 'noopener', text: 'View public profile'})]),
+      h('section', {class: 'card narrow'}, [
+        h('div', {class: 'photorow'}, [pic, h('div', {}, [h('h2', {text: d.dentist + (d.credential ? ', ' + d.credential : '')}),
+          h('p', {class: 'muted', text: d.specialty + ' · ' + d.city + ', FL'}),
+          h('p', {class: 'actions'}, [file, h('label', {for: 'pfile', class: 'pb', text: photoPath ? 'Change photo' : 'Upload a photo'}), removeBtn]), pmsg,
+          h('p', {class: 'muted small', text: 'A clear, friendly headshot works best. We crop it to a square.'})])]),
+        divider(), form,
+        h('div', {class: 'notice sectiongap'}, [icon('badge'), h('span', {}, ['Your practice name, About and website are in ', h('a', {class: 'plink', href: href('settings'), text: 'Settings'}),
+          ', and the insurance you take is under ', h('a', {class: 'plink', href: href('settings', 'insurance'), text: 'Insurance'}), '.'])])])];
   }
   // Checkboxes for the common choices, and a text box for the rest.
   function picker(legend, key, choices, current, otherLabel) {
@@ -978,57 +1366,81 @@
         if (!confirm('Ask DentistryUSA to look at this review? It stays up unless we find it breaks our rules (for example, it is not about a real visit, or it is abusive).')) return;
         ev.target.disabled = true;
         rpc('portal_report_review', {p_id: r.id}).then(function () { return loadData('Thanks. We will look at the review.', true); })
-          .catch(function (x) { ev.target.disabled = false; alert(x.message); });
+          .catch(function (x) { ev.target.disabled = false; toast(x.message); });
       }}})]) : null]);
   }
 
-  // ---------------------------------------------------------------- Insights
+  // ---------------------------------------------------------------- Performance
   function statSum(kind, fromKey, toKey) {
     return S.d.stats.reduce(function (s, x) { return s + (x.kind === kind && x.day >= fromKey && x.day <= toKey ? Number(x.n) : 0); }, 0);
   }
-  function viewInsights() {
+  function downloadText(file, text, type) {
+    var url = URL.createObjectURL(new Blob([text], {type: type}));
+    var a = h('a', {href: url, download: file});
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+  function viewPerformance() {
     var n = S.range, t = today(), from = addDays(t, -(n - 1)), pFrom = addDays(from, -n), pTo = addDays(from, -1);
     var inRange = function (iso, a, b) { var k = dayKey(new Date(iso)); return k >= a && k <= b; };
     var all = appts();
-    function count(test, a, b) { return all.filter(function (x) { return test(x) && inRange(x.created_at, a, b); }).length; }
-    var booked = function () { return true; };
-    var metric = [
-      ['Profile views', statSum('view', from, t), statSum('view', pFrom, pTo)],
-      ['Phone clicks', statSum('call', from, t), statSum('call', pFrom, pTo)],
-      ['Website clicks', statSum('website', from, t), statSum('website', pFrom, pTo)],
-      ['Bookings', count(booked, from, t), count(booked, pFrom, pTo)],
-      ['Cancellations', all.filter(function (x) { return x.status === 'cancelled' && x.cancelled_at && inRange(x.cancelled_at, from, t); }).length, null],
-      ['No-shows', all.filter(function (x) { return x.attendance === 'no_show' && inRange(x.starts_at, from, t); }).length, null]];
-    var rangeTabs = h('div', {class: 'tabs', role: 'tablist', 'aria-label': 'Period'}, [[30, 'Last 30 days'], [90, 'Last 90 days']].map(function (r) {
-      return h('button', {type: 'button', role: 'tab', 'aria-selected': S.range === r[0] ? 'true' : 'false', text: r[1], on: {click: function () { S.range = r[0]; render(null, true); }}});
-    }));
-    var kpis = h('ul', {class: 'kpis six'}, metric.map(function (m) {
-      var diff = m[2] === null || !m[2] ? null : Math.round((m[1] - m[2]) / m[2] * 100);
-      return h('li', {class: 'kpi'}, [h('span', {class: 'kpi-l', text: m[0]}), h('strong', {text: String(m[1])}),
-        h('span', {class: 'kpi-s' + (diff === null ? '' : diff >= 0 ? ' up' : ' down'), text: diff === null ? (m[2] === null ? 'in this period' : 'vs. ' + m[2] + ' before') : (diff >= 0 ? '+' : '') + diff + '% vs. the ' + n + ' days before'})]);
-    }));
-    // daily views
-    var days = [], max = 1;
-    for (var i = 0; i < n; i++) { var k = addDays(from, i), v = statSum('view', k, k); days.push([k, v]); max = Math.max(max, v); }
-    var chart = h('figure', {class: 'chart'}, [h('figcaption', {}, [h('strong', {text: 'Profile views per day'}), h('span', {class: 'muted', text: ' Each visitor counts once a day.'})]),
-      h('div', {class: 'bars', 'aria-hidden': 'true'}, days.map(function (x) {
-        return h('span', {class: 'vbar', title: keyText(x[0]) + ': ' + x[1], style: 'height:' + Math.max(x[1] ? 4 : 1, x[1] / max * 100) + '%'});
-      })),
-      h('div', {class: 'barlabels', 'aria-hidden': 'true'}, [h('span', {text: keyText(from, {month: 'short', day: 'numeric'})}), h('span', {text: keyText(t, {month: 'short', day: 'numeric'})})]),
-      h('details', {}, [h('summary', {text: 'Show as a table'}), h('table', {class: 'ptable small'}, [h('thead', {}, [h('tr', {}, [h('th', {scope: 'col', text: 'Day'}), h('th', {scope: 'col', text: 'Views'})])]),
-        h('tbody', {}, days.slice().reverse().map(function (x) { return h('tr', {}, [h('td', {text: keyText(x[0])}), h('td', {text: String(x[1])})]); }))])])]);
-    // bookings by reason, new vs returning, busiest days
-    var recent = all.filter(function (x) { return inRange(x.created_at, from, t); });
+    var cur = all.filter(function (x) { return inRange(x.created_at, from, t); });
+    var before = all.filter(function (x) { return inRange(x.created_at, pFrom, pTo); }).length;
+    var newN = cur.filter(isNewPatient).length, views = statSum('view', from, t);
+    function versus(now, was) {
+      if (!was) return 'None in the ' + n + ' days before';
+      var p = Math.round((now - was) / was * 100);
+      return (p >= 0 ? '↑ ' : '↓ ') + Math.abs(p) + '% vs. the ' + n + ' days before';
+    }
+    var period = h('select', {id: 'perfp', 'aria-label': 'Period'}, [[30, 'Last 30 days'], [90, 'Last 90 days']].map(function (r) { return h('option', {value: String(r[0]), text: r[1]}); }));
+    period.value = String(n);
+    period.addEventListener('change', function () { S.range = +period.value; again('perfp'); });
+    // one row per day: views, phone clicks, website clicks, bookings made
+    var made = {}, days = [], max = 1;
+    cur.forEach(function (x) { var k = dayKey(new Date(x.created_at)); made[k] = (made[k] || 0) + 1; });
+    for (var i = 0; i < n; i++) {
+      var k = addDays(from, i), v = statSum('view', k, k);
+      days.push([k, v, statSum('call', k, k), statSum('website', k, k), made[k] || 0]);
+      max = Math.max(max, v);
+    }
     var reasons = {};
-    recent.forEach(function (x) { reasons[x.reason] = (reasons[x.reason] || 0) + 1; });
-    var newN = recent.filter(function (x) { return x.patient_type === 'new'; }).length;
+    cur.forEach(function (x) { reasons[x.reason] = (reasons[x.reason] || 0) + 1; });
     var wd = [0, 0, 0, 0, 0, 0, 0];
     all.filter(function (x) { return x.status === 'booked' && inRange(x.starts_at, from, t); }).forEach(function (x) { wd[weekday(dayKey(new Date(x.starts_at)))]++; });
-    return [head('Insights', 'How patients find and book you on DentistryUSA.'), rangeTabs, kpis, h('section', {class: 'card'}, [chart]),
-      h('div', {class: 'home-grid'}, [
-        h('section', {class: 'card'}, [h('h2', {text: 'Bookings by reason'}), hbars(Object.keys(reasons).sort(function (a, b) { return reasons[b] - reasons[a]; }).map(function (r) { return [r, reasons[r]]; }), 'No bookings in this period.'),
-          recent.length ? h('p', {class: 'muted', text: newN + ' new and ' + (recent.length - newN) + ' returning patients booked.'}) : null]),
-        h('section', {class: 'card'}, [h('h2', {text: 'Visits by weekday'}), hbars(DAYS.map(function (x) { return [x[1], wd[x[0]]]; }).filter(function (x) { return x[1]; }), 'No visits in this period.')])])];
+    var share = function (x) { return cur.length ? Math.round(x / cur.length * 100) : 0; };
+    return [head('Performance', 'How patients find and book you on DentistryUSA.', [h('button', {type: 'button', class: 'pb', text: 'Export report (CSV)', on: {click: function () {
+        downloadText('dentistryusa-performance-' + from + '-to-' + t + '.csv', 'Day,Profile views,Phone clicks,Website clicks,Bookings\n' +
+          days.map(function (r) { return r.join(','); }).join('\n') + '\n', 'text/csv');
+      }}})]),
+      h('div', {class: 'toolbar'}, [period, h('small', {text: 'Each visitor counts once a day.'})]),
+      h('div', {class: 'grid kgrid'}, [
+        kcard('Total bookings', cur.length, versus(cur.length, before), 'calendar'),
+        kcard('New patients', newN, cur.length ? share(newN) + '% of bookings' : 'No bookings in this period', 'users'),
+        kcard('Profile views', views, versus(views, statSum('view', pFrom, pTo)), 'chart'),
+        kcard('Views to bookings', views ? (cur.length / views * 100).toFixed(1) + '%' : '–', 'Bookings for every 100 profile views', 'check')]),
+      h('div', {class: 'grid two'}, [
+        card('Profile views per day', [
+          h('div', {class: 'bars', 'aria-hidden': 'true'}, days.map(function (x) {
+            return h('span', {class: 'vbar', title: keyText(x[0]) + ': ' + x[1], style: 'height:' + Math.max(x[1] ? 4 : 1, x[1] / max * 100) + '%'});
+          })),
+          h('div', {class: 'barlabels', 'aria-hidden': 'true'}, [h('span', {text: keyText(from, {month: 'short', day: 'numeric'})}), h('span', {text: keyText(t, {month: 'short', day: 'numeric'})})]),
+          h('details', {}, [h('summary', {text: 'Show as a table'}), table(['Day', 'Views', 'Phone clicks', 'Website clicks', 'Bookings'], days.slice().reverse().map(function (x) {
+            return h('tr', {}, [h('td', {text: keyText(x[0])})].concat(x.slice(1).map(function (c) { return h('td', {text: String(c)}); })));
+          }))])]),
+        card('Bookings by patient type', [h('div', {class: 'bignum', text: String(cur.length)}), h('p', {class: 'muted', text: 'Bookings made in this period'}),
+          h('div', {class: 'bar sectiongap', 'aria-hidden': 'true'}, [h('span', {class: 'new', style: 'width:' + share(newN) + '%'}), h('span', {class: 'old', style: 'width:' + (cur.length ? 100 - share(newN) : 0) + '%'})]),
+          statline('New patients', newN + ' (' + share(newN) + '%)'), statline('Existing patients', (cur.length - newN) + ' (' + (cur.length ? 100 - share(newN) : 0) + '%)')])]),
+      h('div', {class: 'grid two sectiongap'}, [
+        card('Bookings by visit reason', [Object.keys(reasons).length ? table(['Visit reason', 'Bookings', 'Share'], Object.keys(reasons).sort(function (a, b) { return reasons[b] - reasons[a]; }).map(function (r) {
+          return h('tr', {}, [h('td', {text: r}), h('td', {text: String(reasons[r])}), h('td', {text: share(reasons[r]) + '%'})]);
+        })) : h('p', {class: 'muted', text: 'No bookings in this period.'})]),
+        card('More activity', [statline('Phone clicks', statSum('call', from, t)), statline('Website clicks', statSum('website', from, t)),
+          statline('Cancellations', all.filter(function (x) { return x.status === 'cancelled' && x.cancelled_at && inRange(x.cancelled_at, from, t); }).length),
+          statline('No-shows', all.filter(function (x) { return x.attendance === 'no_show' && inRange(x.starts_at, from, t); }).length),
+          statline('New reviews', S.d.reviews.filter(function (r) { return inRange(r.created_at, from, t); }).length),
+          h('h3', {class: 'sectiongap', text: 'Visits by weekday'}), hbars(DAYS.map(function (x) { return [x[1], wd[x[0]]]; }).filter(function (x) { return x[1]; }), 'No visits in this period.')])])];
   }
   function hbars(rows, empty) {
     if (!rows.length) return h('p', {class: 'muted', text: empty});
@@ -1038,59 +1450,66 @@
     }));
   }
 
-  // ---------------------------------------------------------------- Settings
-  function viewSettings() {
-    var d = S.d, owner = d.role === 'owner';
-    var email = h('input', {type: 'email', id: 'temail', autocomplete: 'off', placeholder: 'name@yourpractice.com'});
-    var e = h('p', {class: 'err', role: 'alert', tabindex: '-1', hidden: true});
-    var team = h('section', {class: 'card'}, [h('h2', {text: 'Team'}),
-      h('p', {class: 'muted', text: 'People on your team sign in here with their own email and can do everything except change the team.'}),
-      h('ul', {class: 'offlist'}, [h('li', {}, [h('span', {}, [h('strong', {text: d.owner_email}), ' · Owner'])])].concat(d.team.map(function (m) {
-        return h('li', {}, [h('span', {}, [h('strong', {text: m.email}), ' · Team since ' + dateText(m.added_at)]),
-          owner || m.email === S.acct.email ? h('button', {type: 'button', class: 'linkish', text: m.email === S.acct.email ? 'Leave' : 'Remove', on: {click: function (ev) {
-            if (!confirm(m.email === S.acct.email ? 'Leave this listing? You will lose access.' : 'Remove ' + m.email + ' from the team?')) return;
-            ev.target.disabled = true;
-            rpc('remove_team_member', {p_npi: S.npi, p_email: m.email}).then(function () {
-              if (m.email === S.acct.email) { S.npi = null; return load('You left the listing.'); }
-              return loadData('Removed ' + m.email + '.', true);
-            }).catch(function (x) { ev.target.disabled = false; alert(x.message); });
-          }}}) : null]);
-      }))),
-      owner ? h('form', {class: 'teamform', novalidate: true, on: {submit: function (ev) {
-        ev.preventDefault();
-        e.hidden = true;
-        var v = email.value.trim();
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { e.textContent = 'Please enter a valid email address.'; e.hidden = false; return e.focus(); }
-        rpc('add_team_member', {p_npi: S.npi, p_email: v}).then(function () {
-          return loadData('Added ' + v.toLowerCase() + '. They can sign in at ' + location.host + '/account/ with that email.', true);
-        }).catch(function (x) { e.textContent = x.message; e.hidden = false; e.focus(); });
-      }}}, [h('label', {for: 'temail', text: 'Add someone by email'}), h('span', {class: 'copyrow'}, [email, h('button', {type: 'submit', class: 'btn sm', text: 'Add'})]), e])
-        : h('p', {class: 'muted', text: 'Only the owner can add or remove people.'})]);
-    return [head('Settings', null),
-      h('section', {class: 'card'}, [h('h2', {text: 'Your account'}), h('dl', {class: 'facts'}, [
-        h('dt', {text: 'Signed in as'}), h('dd', {text: S.acct.email}),
-        h('dt', {text: 'Your role'}), h('dd', {text: owner ? 'Owner' : 'Team member'}),
-        h('dt', {text: 'Listing'}), h('dd', {}, [h('a', {href: d.url, text: d.dentist}), ' · NPI ' + d.npi])]),
-        h('p', {class: 'actions'}, [signOutBtn()])]),
-      team,
-      h('section', {class: 'card'}, [h('h2', {text: 'Plan'}), h('p', {}, [h('strong', {text: 'Free listing. '}), 'Everything in this portal is free for now. Paid plans with sponsored placement are coming soon.']),
-        h('p', {}, [h('a', {href: '/pricing/', text: 'See pricing'})])]),
-      h('section', {class: 'card'}, [h('h2', {text: 'Help'}), h('p', {}, ['Questions, or a problem with your listing? Email ', h('a', {href: 'mailto:' + SUPPORT, text: SUPPORT}), '.']),
-        h('p', {class: 'muted'}, ['To take your listing off DentistryUSA, ', h('a', {href: '/remove/?npi=' + d.npi, text: 'ask us to remove it'}), '.'])])];
+  // ---------------------------------------------------------------- Booking channels
+  function viewChannels() {
+    var d = S.d, on = d.settings.booking_enabled, t = today(), box = h('input', {readonly: true, class: 'sr', tabindex: '-1', value: bookingLink(), 'aria-hidden': 'true'});
+    function channel(ic, title, text, foot) {
+      return h('div', {class: 'card'}, [h('div', {class: 'symbol big'}, [icon(ic)]), h('h2', {class: 'sectiongap', text: title}), h('p', {class: 'muted chtext', text: text}),
+        h('div', {class: 'row between'}, foot)]);
+    }
+    return [head('Booking channels', 'Where patients find your practice and book a visit.'),
+      h('div', {class: 'hero-banner'}, [h('div', {}, [h('h2', {text: 'Be bookable in more places.'}),
+        h('p', {text: 'One calendar and one booking link, wherever your patients find you.'})]), lb(href('settings', 'booking'), 'Manage booking link')]),
+      h('div', {class: 'grid three'}, [
+        channel('grid', 'DentistryUSA search', 'Patients find you in search and on your profile, and book an open time.',
+          [pill(on ? 'Bookable online' : 'Listed, booking off', on ? 'green' : 'amber'), bookingSwitch()]),
+        channel('calendar', 'Your practice website', 'Put your booking link on your website, in emails and on social pages.',
+          [pill(on ? 'Link ready' : 'Turn on booking first', on ? 'green' : 'amber'), h('span', {}, [box, copyBtn(box)])]),
+        channel('phone', 'Phone calls', d.phone ? 'Your office phone, ' + phoneText(d.phone) + ', shows on your profile for patients who prefer to call.'
+          : 'There is no office phone on your NPI record, so patients cannot call from your profile.',
+          [pill(d.phone ? 'On your profile' : 'No phone listed', d.phone ? 'green' : 'amber'),
+           h('small', {text: plural(statSum('call', addDays(t, -29), t), 'click') + ' in 30 days'})])])];
   }
 
-  var VIEWS = {home: viewHome, calendar: viewCalendar, appointments: viewAppointments, patients: viewPatients, availability: viewAvailability,
-               profile: viewProfile, reviews: viewReviews, insights: viewInsights, settings: viewSettings};
+  // ---------------------------------------------------------------- Help & support
+  function viewHelp() {
+    return [head('Help & support', 'Find your way around, and reach us when you need to.'),
+      h('div', {class: 'grid two'}, [
+        card('Getting started', [['home', '', 'Your practice dashboard'], ['inbox', '', 'Manage bookings and mark visits'], ['calendar', '', 'See your day or week'],
+          ['settings', 'availability', 'Set opening hours and time off'], ['providers', 'profile', 'Add your photo, languages and services'],
+          ['settings', 'booking', 'Turn on online booking and copy your link'], ['settings', 'users', 'Give your team access']].map(function (x) {
+            return h('div', {class: 'listrow'}, [h('div', {class: 'grow', text: x[2]}), h('a', {class: 'plink', href: href(x[0], x[1]), 'aria-label': x[2], text: 'Open →'})]);
+          })),
+        card('Good to know', [
+          h('div', {class: 'notice'}, [icon('bell'), h('span', {text: 'Patients are not told automatically when you move or cancel a visit. Please call or email them.'})]),
+          h('p', {class: 'muted', text: 'Patients can review a visit only after it happened, from the private link they got when they booked. Mark visits completed in the Inbox.'}),
+          h('p', {class: 'muted', text: 'Your name, specialty, address and phone come from the public NPI registry.'}),
+          divider(),
+          h('p', {}, ['Questions, or a problem with your listing? Email ', h('a', {class: 'plink', href: 'mailto:' + SUPPORT, text: SUPPORT}), '.'])])])];
+  }
+
+  var VIEWS = {home: viewHome, inbox: viewInbox, calendar: viewCalendar, patients: viewPatients, performance: viewPerformance, reviews: viewReviews,
+               providers: viewProviders, channels: viewChannels, settings: viewSettings, help: viewHelp};
 
   window.addEventListener('hashchange', function () {
-    var r = routeFromHash();
-    if (!r || !S.shell || !S.d) return;
+    if (!parseHash() || !S.shell || !S.d) return;
     closeDialog();
-    S.route = r;
     render();
     var h1 = S.shell.main.querySelector('h1');
     if (h1) h1.focus();
     window.scrollTo(0, 0);
+  });
+  // On phones the menu covers the page: a tap outside it closes it.
+  document.addEventListener('click', function (e) {
+    var side = document.getElementById('pside');
+    if (side && side.classList.contains('open') && !e.target.closest('#pside, .mobile-menu')) {
+      side.classList.remove('open');
+      var m = document.querySelector('.mobile-menu'); if (m) m.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    var side = e.key === 'Escape' && document.getElementById('pside');
+    if (side) side.classList.remove('open');
   });
   // setTimeout: supabase-js asks not to call the client from inside this callback.
   sb.auth.onAuthStateChange(function (ev, session) {

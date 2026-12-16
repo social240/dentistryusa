@@ -55,6 +55,9 @@ for name, marker, css in (("book", 'id="bookpage"', "journey"), ("my", 'id="mine
                           ("patient/profile", 'data-view="profile"', "portal"), ("login", 'id="login"', "journey")):
     s = read(f"{D}/{name}/index.html")
     assert marker in s and 'content="noindex"' in s and f"/css/{css}.css" in s and f"/{name}/<" not in sm, name
+# the dentist portal from the Dentist-Portal design: its own stylesheet over the shared one
+s = read(f"{D}/account/index.html")
+assert "/css/dentist-portal.css" in s and 'class="dpt"' in s and "/account.js" in s
 assert "/css/dentist-profile.css" in t and 'class="bookpanel"' in t
 for f in ("config.js", "vendor/supabase-js-2.119.0.js", "booking.js", "account.js", "profile.js", "online.js", "forms.js", "admin.js"):
     assert os.path.exists(f"{D}/{f}"), f
